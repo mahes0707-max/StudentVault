@@ -24,7 +24,7 @@ const navItems = [
   {
     label: "My Files",
     icon: Folder,
-    path: "/dashboard/files",
+    path: "/dashboard/my-files",
   },
   {
     label: "Folders",
@@ -116,22 +116,22 @@ export default function Sidebar({ isOpen = false, onClose = () => {} }) {
           <NavLink
             key={label}
             to={path}
+            end={path === "/dashboard"}
             onClick={onClose}
             className={({ isActive }) =>
-                `flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors ${
-                    isActive
-                        ? "bg-[#8B5CF6] text-white shadow-lg shadow-[#8B5CF6]/25"
-                        : "text-[#94A3B8] hover:bg-white/5 hover:text-white"
-                }`
+              `flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all ${
+                isActive
+                  ? "bg-[#8B5CF6] text-white shadow-lg shadow-[#8B5CF6]/25"
+                  : "text-[#94A3B8] hover:bg-white/5 hover:text-white"
+              }`
             }
-        >
+          >
             <Icon className="w-[18px] h-[18px]" />
-            {label}
-        </NavLink>
+            <span>{label}</span>
+          </NavLink>
         ))}
       </nav>
-
-      {/* Storage usage */}
+            {/* Storage usage */}
       <div className="mt-6 pt-6 border-t border-white/5">
         <div className="flex items-center gap-2 text-sm text-[#94A3B8] mb-2 px-1">
           <Cloud className="w-4 h-4" />

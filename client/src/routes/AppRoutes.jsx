@@ -9,7 +9,7 @@ import Login from "../pages/auth/Login";
 import Register from "../pages/auth/Register";
 import ForgotPassword from "../pages/auth/ForgotPassword";
 import VerifyEmail from "../pages/auth/VerifyEmail";
-
+import MyFiles from "../pages/MyFiles";
 import NotFound from "../pages/NotFound";
 
 export default function AppRoutes() {
@@ -31,11 +31,10 @@ export default function AppRoutes() {
 
       <Route path="/dashboard" element={<DashboardLayout />}>
 
-  <Route index element={<Dashboard />} />
+      <Route index element={<Dashboard />} />
+      <Route path="my-files" element={<MyFiles />} />
 
-  
-
-</Route> 
+    </Route> 
 
 
       {/* 404 */}
