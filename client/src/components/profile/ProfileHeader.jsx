@@ -1,0 +1,16 @@
+import React from "react";
+import { User } from "lucide-react";
+
+export default function ProfileHeader() {
+  return (
+    <div className="flex items-start gap-3">
+      <User className="w-7 h-7 text-[#8B5CF6] mt-0.5 shrink-0" />
+      <div>
+        <h1 className="text-2xl sm:text-3xl font-bold text-white">My Profile</h1>
+        <p className="text-sm sm:text-base text-[#94A3B8] mt-1">
+          Manage your account information and preferences
+        </p>
+      </div>
+    </div>
+  );
+}

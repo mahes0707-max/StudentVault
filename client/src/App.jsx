@@ -1,13 +1,14 @@
-import React from 'react'
-
-import AppRoutes from './routes/AppRoutes.jsx'
+import AppRoutes from "./routes/AppRoutes";
+import ScrollToTop from "./components/common/ScrollToTop";
+import { ThemeProvider } from "./components/Home/ThemeContext";
 function App() {
   return (
-    <div>
+    <ThemeProvider>
+      <ScrollToTop />
       <AppRoutes />
-      
-    </div>
-  )
+    </ThemeProvider>
+  );
 }
 
-export default App
+export default App;
+  

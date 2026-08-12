@@ -99,6 +99,7 @@ export default function LoginForm() {
 
         <button
           type="submit"
+          onClick={() => (window.location.href = "/dashboard")}
           className="mt-2 w-full rounded-xl bg-gradient-to-r from-violet-600 to-indigo-700 py-3 text-sm font-semibold text-white shadow-lg shadow-violet-950/50 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-xl hover:shadow-violet-900/50 active:translate-y-0"
         >
           Sign In

@@ -19,6 +19,7 @@ const Input = ({
   const generatedId = useId();
   const inputId = name || generatedId;
   const errorId = `${inputId}-error`;
+  const Icon = icon;
 
   return (
     <div className="w-full flex flex-col gap-1.5">
@@ -33,15 +34,14 @@ const Input = ({
       )}
 
       <div className="relative flex items-center">
-        {icon && (
-          <span
-            className="absolute left-3 flex items-center justify-center text-[#94A3B8] pointer-events-none"
-            aria-hidden="true"
-          >
-            {icon}
-          </span>
-        )}
-
+        {Icon && (
+            <span
+              className="absolute left-3 flex items-center justify-center text-[#94A3B8] pointer-events-none"
+              aria-hidden="true"
+            >
+              <Icon size={18} />
+            </span>
+          )}
         <input
           id={inputId}
           name={name}
@@ -74,6 +74,10 @@ const Input = ({
                   focus:ring-[#8B5CF6]/30
                   disabled:opacity-50
                   disabled:cursor-not-allowed
+                   [&:-webkit-autofill]:bg-[#0B1120]
+                      [&:-webkit-autofill]:text-white
+                      [&:-webkit-autofill]:[-webkit-text-fill-color:white]
+                      [&:-webkit-autofill]:[box-shadow:0_0_0px_1000px_#0B1120_inset]
                   ${className}
                   `}
         />

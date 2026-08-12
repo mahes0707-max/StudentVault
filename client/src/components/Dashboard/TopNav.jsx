@@ -1,9 +1,28 @@
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Search, Moon, Sun, Bell, ChevronDown, Menu } from "lucide-react";
 
 export default function TopNav({ onMenuClick = () => {} }) {
   const [isDarkMode, setIsDarkMode] = useState(true);
   const [isProfileOpen, setIsProfileOpen] = useState(false);
+  const profileRef = useRef(null);
+
+  useEffect(() => {
+  const handleClickOutside = (event) => {
+    if (
+      profileRef.current &&
+      !profileRef.current.contains(event.target)
+    ) {
+      setIsProfileOpen(false);
+    }
+  };
+
+  document.addEventListener("mousedown", handleClickOutside);
+
+  return () => {
+    document.removeEventListener("mousedown", handleClickOutside);
+  };
+}, []);
+
 
   return (
     <header className="sticky top-0 z-30 bg-[#0F172A]/90 backdrop-blur border-b border-white/5 px-4 sm:px-6 lg:px-8 py-4">
@@ -50,7 +69,7 @@ export default function TopNav({ onMenuClick = () => {} }) {
             </span>
           </button>
 
-          <div className="relative">
+          <div ref={profileRef} className="relative">
             <button
               onClick={() => setIsProfileOpen((prev) => !prev)}
               aria-expanded={isProfileOpen}
@@ -65,14 +84,14 @@ export default function TopNav({ onMenuClick = () => {} }) {
 
             {isProfileOpen && (
               <div className="absolute right-0 mt-2 w-48 bg-[#1E1B4B] border border-white/10 rounded-xl shadow-xl py-2 z-40">
-                <a href="#" className="block px-4 py-2 text-sm text-white hover:bg-white/5">
+                <a href="/dashboard/profile" className="block px-4 py-2 text-sm text-white hover:bg-white/5">
                   Your Profile
                 </a>
-                <a href="#" className="block px-4 py-2 text-sm text-white hover:bg-white/5">
+                <a href="/dashboard/settings" className="block px-4 py-2 text-sm text-white hover:bg-white/5">
                   Settings
                 </a>
                 <div className="my-1 border-t border-white/10" />
-                <a href="#" className="block px-4 py-2 text-sm text-red-400 hover:bg-white/5">
+                <a href="/logout" className="block px-4 py-2 text-sm text-red-400 hover:bg-white/5">
                   Log Out
                 </a>
               </div>

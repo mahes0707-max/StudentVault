@@ -11,15 +11,19 @@ import ForgotPassword from "../pages/auth/ForgotPassword";
 import VerifyEmail from "../pages/auth/VerifyEmail";
 import MyFiles from "../pages/MyFiles";
 import NotFound from "../pages/NotFound";
-
+import Folders from "../pages/Folders";
+import Starred from "../pages/Starred";
+import Recent from "../pages/Recent";
+import Trash from "../pages/Trash";
+import Profile from "../pages/Profile";
+import Settings from "../pages/Settings";
+import Logout from "../pages/auth/Logout";
 export default function AppRoutes() {
   return (
     <Routes>
 
       {/* Main Website */}
-      <Route element={<MainLayout />}>
-        <Route path="/" element={<Home />} />
-      </Route>
+      <Route path="/" element={<Home />} />
 
       {/* Authentication */}
       <Route element={<AuthLayout />}>
@@ -27,13 +31,20 @@ export default function AppRoutes() {
         <Route path="/register" element={<Register />} />
         <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route path="/verify-email" element={<VerifyEmail />} />
+        <Route path="/logout" element={<Logout />} />
       </Route>
 
       <Route path="/dashboard" element={<DashboardLayout />}>
 
       <Route index element={<Dashboard />} />
       <Route path="my-files" element={<MyFiles />} />
-
+      <Route path="folders" element={<Folders />} />
+      <Route path="starred" element={<Starred />} />
+      <Route path="recent" element={<Recent />} />
+      <Route path="trash" element={<Trash />} />
+      <Route path="profile" element={<Profile />} />
+      <Route path="settings" element={<Settings />} />
+      
     </Route> 
 
 

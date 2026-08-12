@@ -104,11 +104,16 @@ export default function RegisterForm() {
                 placeholder={placeholder}
                 autoComplete={autoComplete}
                 aria-invalid={Boolean(errors[name])}
-                className={`w-full rounded-xl border bg-white/5 py-3 pl-11 pr-4 text-sm text-white placeholder:text-slate-500 outline-none  transition-colors focus:ring-2 focus:ring-violet-500/60 ${
-                  errors[name]
-                    ? "border-red-500/60 focus:border-red-500"
-                    : "border-white/10 focus:border-violet-500"
-                }`}
+                className={`w-full rounded-xl border bg-[#0B1120] py-3 pl-11 pr-4 text-sm text-white placeholder:text-slate-500 outline-none transition-colors focus:ring-2 focus:ring-violet-500/60
+                  [&:-webkit-autofill]:bg-[#0B1120]
+                  [&:-webkit-autofill]:text-white
+                  [&:-webkit-autofill]:[-webkit-text-fill-color:white]
+                  [&:-webkit-autofill]:[box-shadow:0_0_0px_1000px_#0B1120_inset]
+                  ${
+                    errors[name]
+                      ? "border-red-500/60 focus:border-red-500"
+                      : "border-white/10 focus:border-violet-500"
+                  }`}
               />
             </div>
             {errors[name] && (
@@ -136,7 +141,7 @@ export default function RegisterForm() {
                     name="department"
                     value={formData.department}
                     onChange={handleChange}
-                    className={`w-full appearance-none rounded-xl border bg-white/5 py-3 pl-11 pr-4 text-sm text-white outline-none ${
+                    className={`w-full appearance-none rounded-xl border bg-[#0B1120] py-3 pl-11 pr-4 text-sm text-white outline-none ${
                       errors.department
                         ? "border-red-500/60"
                         : "border-white/10"
@@ -177,7 +182,7 @@ export default function RegisterForm() {
               value={formData.year}
               onChange={handleChange}
               aria-invalid={Boolean(errors.year)}
-              className={`w-full appearance-none rounded-xl border bg-white/5 py-3 pl-11 pr-4 text-sm text-white outline-none  transition-colors focus:ring-2 focus:ring-violet-500/60 ${
+              className={`w-full appearance-none rounded-xl border bg-[#0B1120] py-3 pl-11 pr-4 text-sm text-white outline-none  transition-colors focus:ring-2 focus:ring-violet-500/60 ${
                 errors.year
                   ? "border-red-500/60 focus:border-red-500"
                   : "border-white/10 focus:border-violet-500"
@@ -220,11 +225,16 @@ export default function RegisterForm() {
               placeholder="Enter your email"
               autoComplete="email"
               aria-invalid={Boolean(errors.email)}
-              className={`w-full rounded-xl border bg-white/5 py-3 pl-11 pr-4 text-sm text-white placeholder:text-slate-500 outline-none  transition-colors focus:ring-2 focus:ring-violet-500/60 ${
-                errors.email
-                  ? "border-red-500/60 focus:border-red-500"
-                  : "border-white/10 focus:border-violet-500"
-              }`}
+             className={`w-full rounded-xl border bg-[#0B1120] py-3 pl-11 pr-4 text-sm text-white placeholder:text-slate-500 outline-none transition-colors focus:ring-2 focus:ring-violet-500/60
+                      [&:-webkit-autofill]:bg-[#0B1120]
+                      [&:-webkit-autofill]:text-white
+                      [&:-webkit-autofill]:[-webkit-text-fill-color:white]
+                      [&:-webkit-autofill]:[box-shadow:0_0_0px_1000px_#0B1120_inset]
+                      ${
+                        errors[name]
+                          ? "border-red-500/60 focus:border-red-500"
+                          : "border-white/10 focus:border-violet-500"
+                      }`}
             />
           </div>
           {errors.email && (

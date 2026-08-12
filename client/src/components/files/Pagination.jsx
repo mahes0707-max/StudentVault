@@ -10,7 +10,10 @@ export default function Pagination({
   const start = (currentPage - 1) * pageSize + 1;
   const end = Math.min(currentPage * pageSize, totalItems);
 
-  const pages = [1, 2, 3, "...", totalPages];
+  const pages =
+  totalPages <= 4
+    ? Array.from({ length: totalPages }, (_, i) => i + 1)
+    : [1, 2, 3, "...", totalPages];
 
   return (
     <div className="flex flex-col sm:flex-row items-center justify-between gap-4 px-1">

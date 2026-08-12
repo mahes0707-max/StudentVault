@@ -1,22 +1,11 @@
 import { FcGoogle } from "react-icons/fc";
-import { FaGithub, FaMicrosoft } from "react-icons/fa";
-
 const providers = [
   {
     id: "google",
     name: "Google",
     icon: <FcGoogle size={22} />,
   },
-  {
-    id: "github",
-    name: "GitHub",
-    icon: <FaGithub size={20} className="text-white" />,
-  },
-  {
-    id: "microsoft",
-    name: "Microsoft",
-    icon: <FaMicrosoft size={20} className="text-[#00A4EF]" />,
-  },
+ 
 ];
 
 export default function SocialLogin({

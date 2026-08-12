@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Link, NavLink } from "react-router-dom";
 
 import {
@@ -6,7 +6,6 @@ import {
   LayoutDashboard,
   Folder,
   FolderOpen,
-  Share2,
   Star,
   Clock,
   Trash2,
@@ -31,11 +30,7 @@ const navItems = [
     icon: FolderOpen,
     path: "/dashboard/folders",
   },
-  {
-    label: "Shared Links",
-    icon: Share2,
-    path: "/dashboard/shared",
-  },
+  
   {
     label: "Starred",
     icon: Star,
@@ -56,10 +51,28 @@ const navItems = [
 
 
 export default function Sidebar({ isOpen = false, onClose = () => {} }) {
-   
+  const [isProfileOpen, setIsProfileOpen] = useState(false);
   const usedGB = 8.45;
   const totalGB = 20;
   const usedPercent = Math.round((usedGB / totalGB) * 100);
+    const profileRef = useRef(null);
+
+    useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (
+        profileRef.current &&
+        !profileRef.current.contains(event.target)
+      ) {
+        setIsProfileOpen(false);
+      }
+    };
+  
+    document.addEventListener("mousedown", handleClickOutside);
+  
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+    };
+  }, []);
 
   return (
     <>
@@ -77,6 +90,7 @@ export default function Sidebar({ isOpen = false, onClose = () => {} }) {
             fixed top-0 left-0
             w-72
             h-screen
+            flex flex-col
             bg-[#0F172A]
             border-r border-white/5
             px-5 py-6
@@ -154,21 +168,147 @@ export default function Sidebar({ isOpen = false, onClose = () => {} }) {
         </div>
       </div>
 
-      {/* User profile card */}
-      <button className="mt-5 flex items-center gap-3 px-3 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 transition-colors text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[#8B5CF6]">
-        <span className="flex items-center justify-center w-9 h-9 rounded-full bg-[#8B5CF6]/20 text-[#c7b3f9] text-xs font-semibold shrink-0">
-          MM
-        </span>
-        <span className="min-w-0 flex-1">
-          <p className="text-sm font-medium text-white truncate">
-            Maheswaran M
-          </p>
-          <p className="text-xs text-[#94A3B8] truncate">
-            mahes@example.com
-          </p>
-        </span>
-          <ChevronDown className="w-4 h-4 text-[#94A3B8] shrink-0" />
-        </button>
+   
+      {/* Profile Menu */}
+          <div ref={profileRef} className="relative mt-5">
+            <button
+              onClick={() => setIsProfileOpen((prev) => !prev)}
+              aria-expanded={isProfileOpen}
+              className="
+                flex
+                w-full
+                items-center
+                gap-3
+                rounded-xl
+                bg-white/5
+                px-3
+                py-2.5
+                text-left
+                transition-colors
+                hover:bg-white/10
+                focus:outline-none
+                focus-visible:ring-2
+                focus-visible:ring-[#8B5CF6]
+              "
+            >
+              {/* Avatar */}
+              <span
+                className="
+                  flex
+                  h-9
+                  w-9
+                  shrink-0
+                  items-center
+                  justify-center
+                  rounded-full
+                  bg-[#8B5CF6]/20
+                  text-xs
+                  font-semibold
+                  text-[#c7b3f9]
+                "
+              >
+                MM
+              </span>
+
+              {/* User Info */}
+              <span className="min-w-0 flex-1">
+                <p className="truncate text-sm font-medium text-white">
+                  Maheswaran M
+                </p>
+
+                <p className="mt-0.5 text-xs text-[#94A3B8]">
+                  Student Account
+                </p>
+              </span>
+
+              <ChevronDown
+                className={`h-4 w-4 shrink-0 text-[#94A3B8] transition-transform duration-200 ${
+                  isProfileOpen ? "rotate-180" : ""
+                }`}
+              />
+            </button>
+
+            {/* Dropdown */}
+            {isProfileOpen && (
+              <div
+                className="
+                  absolute
+                  bottom-[calc(100%+8px)]
+                  left-0
+                  w-full
+                  overflow-hidden
+                  rounded-xl
+                  border
+                  border-white/10
+                  bg-[#1E1B4B]
+                  p-1.5
+                  shadow-2xl
+                  shadow-black/40
+                  z-50
+                "
+              >
+                {/* Profile */}
+                <Link
+                  to="/dashboard/profile"
+                  onClick={() => setIsProfileOpen(false)}
+                  className="
+                    flex
+                    items-center
+                    rounded-lg
+                    px-3
+                    py-2.5
+                    text-sm
+                    text-white
+                    transition-colors
+                    hover:bg-white/5
+                  "
+                >
+                  Profile
+                </Link>
+
+                {/* Settings */}
+                <Link
+                  to="/dashboard/settings"
+                  onClick={() => setIsProfileOpen(false)}
+                  className="
+                    flex
+                    items-center
+                    rounded-lg
+                    px-3
+                    py-2.5
+                    text-sm
+                    text-white
+                    transition-colors
+                    hover:bg-white/5
+                  "
+                >
+                  Settings
+                </Link>
+
+                {/* Divider */}
+                <div className="my-1.5 border-t border-white/10" />
+
+                {/* Logout */}
+                <Link
+                  to="/logout"
+                  onClick={() => setIsProfileOpen(false)}
+                  className="
+                    flex
+                    items-center
+                    rounded-lg
+                    px-3
+                    py-2.5
+                    text-sm
+                    text-red-400
+                    transition-colors
+                    hover:bg-red-500/10
+                  "
+                >
+                  Logout
+                </Link>
+              </div>
+            )}
+          </div>
       </aside>
     </>
   );

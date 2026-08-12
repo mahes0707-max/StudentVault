@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   Star,
   Users,
@@ -11,14 +11,30 @@ import {
   ChevronDown,
   List,
   LayoutGrid,
+  Clock,
 } from "lucide-react";
 
 const fileTypeStyles = {
-  PDF: { label: "PDF", bg: "bg-red-500" },
-  DOCX: { label: "W", bg: "bg-blue-500" },
-  PPTX: { label: "P", bg: "bg-orange-500" },
-  XLSX: { label: "X", bg: "bg-green-500" },
-  ZIP: { label: "#", bg: "bg-[#8B5CF6]" },
+  PDF: {
+    label: "PDF",
+    bg: "bg-red-500",
+  },
+  DOCX: {
+    label: "W",
+    bg: "bg-blue-500",
+  },
+  PPTX: {
+    label: "P",
+    bg: "bg-orange-500",
+  },
+  XLSX: {
+    label: "X",
+    bg: "bg-green-500",
+  },
+  ZIP: {
+    label: "#",
+    bg: "bg-[#8B5CF6]",
+  },
 };
 
 const initialFiles = [
@@ -70,56 +86,372 @@ const initialFiles = [
 ];
 
 const menuActions = [
-  { icon: ExternalLink, label: "Open" },
-  { icon: Edit3, label: "Rename" },
-  { icon: Download, label: "Download" },
-  { icon: Share2, label: "Share" },
+  {
+    icon: ExternalLink,
+    label: "Open",
+  },
+  {
+    icon: Edit3,
+    label: "Rename",
+  },
+  {
+    icon: Download,
+    label: "Download",
+  },
+  {
+    icon: Share2,
+    label: "Share",
+  },
 ];
 
-export default function FilesTable() {
-  const [files, setFiles] = useState(initialFiles);
-  const [openMenuId, setOpenMenuId] = useState(null);
-  const [viewMode, setViewMode] = useState("list");
+const VIEW_MODE_KEY = "studentvault-files-view";
+const SORT_BY_KEY = "studentvault-files-sort";
 
+export default function FilesTable({ viewMode, onViewChange }) {
+  const [files, setFiles] = useState(initialFiles);
+
+  /*
+   * ---------------------------------------------
+   * View mode
+   * Default = LIST
+   * Persisted in localStorage
+   * ---------------------------------------------
+   */
+  const [internalViewMode, setInternalViewMode] = useState(() => {
+    return localStorage.getItem(VIEW_MODE_KEY) || "list";
+  });
+
+  /*
+   * ---------------------------------------------
+   * Sort
+   * Default = NAME
+   * ---------------------------------------------
+   */
+  const [sortBy, setSortBy] = useState(() => {
+    return localStorage.getItem(SORT_BY_KEY) || "name";
+  });
+
+  /*
+   * ---------------------------------------------
+   * Dropdown / menu
+   * ---------------------------------------------
+   */
+  const [openMenuId, setOpenMenuId] = useState(null);
+
+  const [sortOpen, setSortOpen] = useState(false);
+
+  const containerRef = useRef(null);
+
+  /*
+   * ---------------------------------------------
+   * Keep parent and localStorage in sync
+   * ---------------------------------------------
+   */
+  useEffect(() => {
+    localStorage.setItem(VIEW_MODE_KEY, internalViewMode);
+  }, [internalViewMode]);
+
+  /*
+   * ---------------------------------------------
+   * Persist sort
+   * ---------------------------------------------
+   */
+  useEffect(() => {
+    localStorage.setItem(SORT_BY_KEY, sortBy);
+  }, [sortBy]);
+
+  /*
+   * ---------------------------------------------
+   * Outside click
+   *
+   * Clicking anywhere outside this component
+   * closes:
+   * - 3 dot menu
+   * - sort dropdown
+   * ---------------------------------------------
+   */
+  useEffect(() => {
+    const handleOutsideClick = (event) => {
+      if (
+        containerRef.current &&
+        !containerRef.current.contains(event.target)
+      ) {
+        setOpenMenuId(null);
+        setSortOpen(false);
+      }
+    };
+
+    document.addEventListener("mousedown", handleOutsideClick);
+
+    return () => {
+      document.removeEventListener("mousedown", handleOutsideClick);
+    };
+  }, []);
+
+  /*
+   * ---------------------------------------------
+   * Toggle star
+   * ---------------------------------------------
+   */
   const toggleStar = (id) => {
     setFiles((prev) =>
-      prev.map((f) => (f.id === id ? { ...f, starred: !f.starred } : f))
+      prev.map((file) =>
+        file.id === id
+          ? {
+              ...file,
+              starred: !file.starred,
+            }
+          : file,
+      ),
     );
   };
 
+  /*
+   * ---------------------------------------------
+   * Change view
+   * ---------------------------------------------
+   */
+  const handleViewChange = (mode) => {
+    setInternalViewMode(mode);
+
+    localStorage.setItem(VIEW_MODE_KEY, mode);
+
+    if (onViewChange) {
+      onViewChange(mode);
+    }
+  };
+
+  /*
+   * ---------------------------------------------
+   * IMPORTANT
+   *
+   * We intentionally use internalViewMode
+   * instead of directly depending on viewMode.
+   *
+   * This prevents parent route changes from
+   * resetting List/Grid.
+   * ---------------------------------------------
+   */
+  const currentView = internalViewMode;
+
+  /*
+   * ---------------------------------------------
+   * Sorting
+   * ---------------------------------------------
+   */
+  const sortedFiles = [...files].sort((a, b) => {
+    if (sortBy === "name") {
+      return a.name.localeCompare(b.name);
+    }
+
+    if (sortBy === "date") {
+      /*
+       * Current demo data doesn't contain
+       * actual Date objects.
+       *
+       * id represents newest -> oldest
+       * in the current sample data.
+       */
+      return b.id - a.id;
+    }
+
+    return 0;
+  });
+
   return (
-    <div className="bg-[#1E1B4B]/60 border border-white/10 rounded-[20px] p-6">
-      <div className="flex items-center justify-between mb-5">
+    <div
+      ref={containerRef}
+      className="w-full bg-[#1E1B4B]/60 border border-white/10 rounded-[20px] p-4 sm:p-6"
+    >
+      {/* ==================================================
+          HEADER
+      ================================================== */}
+      <div className="flex flex-col gap-4 mb-5 sm:flex-row sm:items-center sm:justify-between">
         <h2 className="text-base font-semibold text-white">Files</h2>
 
-        <div className="flex items-center gap-2">
-          <button className="inline-flex items-center gap-2 bg-white/5 hover:bg-white/10 border border-white/10 text-sm text-white px-3.5 py-2 rounded-xl transition-colors">
-            Sort by: <span className="font-medium">Name</span>
-            <ChevronDown className="w-3.5 h-3.5 text-[#94A3B8]" />
-          </button>
-
-          <div className="flex items-center gap-1 bg-white/5 border border-white/10 rounded-xl p-1">
+        <div className="flex items-center justify-between sm:justify-end gap-2">
+          {/* ==================================================
+              SORT
+          ================================================== */}
+          <div className="relative">
             <button
-              onClick={() => setViewMode("list")}
+              type="button"
+              onClick={() => {
+                setSortOpen((prev) => !prev);
+
+                setOpenMenuId(null);
+              }}
+              className="
+                inline-flex
+                items-center
+                gap-2
+                bg-white/5
+                hover:bg-white/10
+                border
+                border-white/10
+                text-sm
+                text-white
+                px-3.5
+                py-2
+                rounded-xl
+                transition-colors
+                whitespace-nowrap
+              "
+            >
+              {/* WHITE TEXT */}
+              <span className="text-white font-medium">Sort by:</span>
+
+              <span className="font-medium text-white">
+                {sortBy === "name" ? "Name" : "Date Modified"}
+              </span>
+
+              <ChevronDown
+                className={`
+                  w-3.5
+                  h-3.5
+                  text-white
+                  transition-transform
+                  ${sortOpen ? "rotate-180" : ""}
+                `}
+              />
+            </button>
+
+            {/* ==================================================
+                SORT DROPDOWN
+            ================================================== */}
+            {sortOpen && (
+              <div
+                className="
+                  absolute
+                  left-0
+                  sm:left-auto
+                  sm:right-0
+                  top-11
+                  w-48
+                  max-w-[calc(100vw-2rem)]
+                  bg-[#1E1B4B]
+                  border
+                  border-white/10
+                  rounded-xl
+                  shadow-xl
+                  p-1.5
+                  z-50
+                "
+              >
+                {/* NAME */}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSortBy("name");
+                    setSortOpen(false);
+                  }}
+                  className={`
+                    flex
+                    items-center
+                    justify-between
+                    w-full
+                    px-3.5
+                    py-2.5
+                    rounded-lg
+                    text-sm
+                    transition-colors
+                    ${
+                      sortBy === "name"
+                        ? "bg-[#8B5CF6]/15 text-[#c7b3f9]"
+                        : "text-white hover:bg-white/5"
+                    }
+                  `}
+                >
+                  <span>Name</span>
+
+                  {sortBy === "name" && (
+                    <span className="text-xs text-[#94A3B8]">A-Z</span>
+                  )}
+                </button>
+
+                {/* DATE */}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSortBy("date");
+                    setSortOpen(false);
+                  }}
+                  className={`
+                    flex
+                    items-center
+                    justify-between
+                    w-full
+                    px-3.5
+                    py-2.5
+                    rounded-lg
+                    text-sm
+                    transition-colors
+                    ${
+                      sortBy === "date"
+                        ? "bg-[#8B5CF6]/15 text-[#c7b3f9]"
+                        : "text-white hover:bg-white/5"
+                    }
+                  `}
+                >
+                  <span>Date Modified</span>
+
+                  {sortBy === "date" && (
+                    <span className="text-xs text-[#94A3B8]">Newest</span>
+                  )}
+                </button>
+              </div>
+            )}
+          </div>
+
+          {/* ==================================================
+              VIEW TOGGLE
+              LIST FIRST
+          ================================================== */}
+          <div className="flex items-center gap-1 bg-white/5 border border-white/10 rounded-xl p-1">
+            {/* LIST */}
+            <button
+              type="button"
+              onClick={() => handleViewChange("list")}
               aria-label="List view"
-              aria-pressed={viewMode === "list"}
-              className={`flex items-center justify-center w-8 h-8 rounded-lg transition-colors ${
-                viewMode === "list"
-                  ? "bg-[#8B5CF6] text-white"
-                  : "text-[#94A3B8] hover:text-white"
-              }`}
+              aria-pressed={currentView === "list"}
+              className={`
+                flex
+                items-center
+                justify-center
+                w-8
+                h-8
+                rounded-lg
+                transition-colors
+                ${
+                  currentView === "list"
+                    ? "bg-[#8B5CF6] text-white"
+                    : "text-[#94A3B8] hover:text-white"
+                }
+              `}
             >
               <List className="w-4 h-4" />
             </button>
+
+            {/* GRID */}
             <button
-              onClick={() => setViewMode("grid")}
+              type="button"
+              onClick={() => handleViewChange("grid")}
               aria-label="Grid view"
-              aria-pressed={viewMode === "grid"}
-              className={`flex items-center justify-center w-8 h-8 rounded-lg transition-colors ${
-                viewMode === "grid"
-                  ? "bg-[#8B5CF6] text-white"
-                  : "text-[#94A3B8] hover:text-white"
-              }`}
+              aria-pressed={currentView === "grid"}
+              className={`
+                flex
+                items-center
+                justify-center
+                w-8
+                h-8
+                rounded-lg
+                transition-colors
+                ${
+                  currentView === "grid"
+                    ? "bg-[#8B5CF6] text-white"
+                    : "text-[#94A3B8] hover:text-white"
+                }
+              `}
             >
               <LayoutGrid className="w-4 h-4" />
             </button>
@@ -127,119 +459,513 @@ export default function FilesTable() {
         </div>
       </div>
 
-      <div className="overflow-x-auto -mx-2">
-        <table className="w-full min-w-[760px] text-left">
-          <thead>
-            <tr className="text-xs text-[#94A3B8] uppercase tracking-wide">
-              <th className="font-medium px-2 pb-3">Name</th>
-              <th className="font-medium px-2 pb-3">Type</th>
-              <th className="font-medium px-2 pb-3">Size</th>
-              <th className="font-medium px-2 pb-3">Modified</th>
-              <th className="font-medium px-2 pb-3">Shared</th>
-              <th className="font-medium px-2 pb-3 text-right">Actions</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-white/5">
-            {files.map((file) => {
-              const style = fileTypeStyles[file.type];
-              const isMenuOpen = openMenuId === file.id;
+      {/* ==================================================
+          LIST VIEW
+      ================================================== */}
+      {currentView === "list" && (
+        <div className="overflow-x-auto -mx-2">
+          <table className="w-full min-w-[760px] text-left">
+            <thead>
+              <tr className="text-xs text-[#94A3B8] uppercase tracking-wide">
+                <th className="font-medium px-2 pb-3">Name</th>
 
-              return (
-                <tr
-                  key={file.id}
-                  className="group hover:bg-white/[0.03] transition-colors"
-                >
-                  <td className="px-2 py-3.5">
-                    <div className="flex items-center gap-3">
-                      <span
-                        className={`flex items-center justify-center w-9 h-9 rounded-lg ${style.bg} shrink-0`}
-                      >
-                        <span className="text-[10px] font-bold text-white tracking-tight">
-                          {style.label}
-                        </span>
-                      </span>
-                      <span className="flex items-center gap-1.5 text-sm font-medium text-white truncate max-w-[200px] sm:max-w-none">
-                        {file.name}
-                        {file.starred && (
-                          <Star className="w-3.5 h-3.5 fill-[#8B5CF6] text-[#8B5CF6] shrink-0" />
-                        )}
-                      </span>
-                    </div>
-                  </td>
-                  <td className="px-2 py-3.5 text-sm text-[#94A3B8]">
-                    {file.type}
-                  </td>
-                  <td className="px-2 py-3.5 text-sm text-[#94A3B8]">
-                    {file.size}
-                  </td>
-                  <td className="px-2 py-3.5 text-sm text-[#94A3B8]">
-                    {file.modified}
-                  </td>
-                  <td className="px-2 py-3.5">
-                    {file.shared ? (
-                      <span
-                        className="flex items-center justify-center w-8 h-8 rounded-lg bg-[#8B5CF6]/15"
-                        aria-label="Shared"
-                      >
-                        <Users className="w-4 h-4 text-[#8B5CF6]" />
-                      </span>
-                    ) : (
-                      <span className="text-sm text-[#94A3B8]" aria-label="Not shared">
-                        —
-                      </span>
-                    )}
-                  </td>
-                  <td className="px-2 py-3.5">
-                    <div className="flex items-center justify-end">
-                      <div className="relative">
-                        <button
-                          onClick={() =>
-                            setOpenMenuId(isMenuOpen ? null : file.id)
-                          }
-                          aria-label="More actions"
-                          aria-expanded={isMenuOpen}
-                          className="flex items-center justify-center w-8 h-8 rounded-lg hover:bg-white/10 transition-colors"
+                <th className="font-medium px-2 pb-3">Type</th>
+
+                <th className="font-medium px-2 pb-3">Size</th>
+
+                <th className="font-medium px-2 pb-3">Modified</th>
+
+                <th className="font-medium px-2 pb-3">Shared</th>
+
+                <th className="font-medium px-2 pb-3 text-right">Actions</th>
+              </tr>
+            </thead>
+
+            <tbody className="divide-y divide-white/5">
+              {sortedFiles.map((file) => {
+                const style = fileTypeStyles[file.type];
+
+                const isMenuOpen = openMenuId === file.id;
+
+                return (
+                  <tr
+                    key={file.id}
+                    className="
+                      group
+                      hover:bg-white/[0.03]
+                      transition-colors
+                    "
+                  >
+                    {/* NAME */}
+                    <td className="px-2 py-3.5">
+                      <div className="flex items-center gap-3">
+                        <span
+                          className={`
+                            flex
+                            items-center
+                            justify-center
+                            w-9
+                            h-9
+                            rounded-lg
+                            ${style.bg}
+                            shrink-0
+                          `}
                         >
-                          <MoreVertical className="w-4 h-4 text-[#94A3B8]" />
-                        </button>
+                          <span className="text-[10px] font-bold text-white tracking-tight">
+                            {style.label}
+                          </span>
+                        </span>
 
-                        {isMenuOpen && (
-                          <div className="absolute right-0 top-9 w-40 bg-[#1E1B4B] border border-white/10 rounded-xl shadow-xl py-1.5 z-20">
-                            {menuActions.map(({ icon: ActionIcon, label }) => (
-                              <button
-                                key={label}
-                                className="flex items-center gap-2.5 w-full px-3.5 py-2 text-sm text-white hover:bg-white/5"
-                              >
-                                <ActionIcon className="w-4 h-4" />
-                                {label}
-                              </button>
-                            ))}
-                            <button
-                              onClick={() => {
-                                toggleStar(file.id);
-                                setOpenMenuId(null);
-                              }}
-                              className="flex items-center gap-2.5 w-full px-3.5 py-2 text-sm text-white hover:bg-white/5"
-                            >
-                              <Star className="w-4 h-4" />
-                              {file.starred ? "Unstar" : "Star"}
-                            </button>
-                            <div className="my-1 border-t border-white/10" />
-                            <button className="flex items-center gap-2.5 w-full px-3.5 py-2 text-sm text-red-400 hover:bg-white/5">
-                              <Trash2 className="w-4 h-4" />
-                              Delete
-                            </button>
-                          </div>
-                        )}
+                        <span
+                          className="
+                            flex
+                            items-center
+                            gap-1.5
+                            text-sm
+                            font-medium
+                            text-white
+                            truncate
+                            max-w-[200px]
+                            sm:max-w-none
+                          "
+                        >
+                          {file.name}
+
+                          {file.starred && (
+                            <Star
+                              className="
+                                w-3.5
+                                h-3.5
+                                fill-[#8B5CF6]
+                                text-[#8B5CF6]
+                                shrink-0
+                              "
+                            />
+                          )}
+                        </span>
                       </div>
+                    </td>
+
+                    {/* TYPE */}
+                    <td className="px-2 py-3.5 text-sm text-[#94A3B8]">
+                      {file.type}
+                    </td>
+
+                    {/* SIZE */}
+                    <td className="px-2 py-3.5 text-sm text-[#94A3B8]">
+                      {file.size}
+                    </td>
+
+                    {/* MODIFIED */}
+                    <td className="px-2 py-3.5 text-sm text-[#94A3B8]">
+                      {file.modified}
+                    </td>
+
+                    {/* SHARED */}
+                    <td className="px-2 py-3.5">
+                      {file.shared ? (
+                        <span
+                          className="
+                            flex
+                            items-center
+                            justify-center
+                            w-8
+                            h-8
+                            rounded-lg
+                            bg-[#8B5CF6]/15
+                          "
+                          aria-label="Shared"
+                        >
+                          <Users className="w-4 h-4 text-[#8B5CF6]" />
+                        </span>
+                      ) : (
+                        <span
+                          className="text-sm text-[#94A3B8]"
+                          aria-label="Not shared"
+                        >
+                          —
+                        </span>
+                      )}
+                    </td>
+
+                    {/* ACTIONS */}
+                    <td className="px-2 py-3.5">
+                      <div className="flex items-center justify-end">
+                        <div className="relative">
+                          {/* THREE DOT */}
+                          <button
+                            type="button"
+                            onClick={(event) => {
+                              event.stopPropagation();
+
+                              setOpenMenuId(isMenuOpen ? null : file.id);
+
+                              setSortOpen(false);
+                            }}
+                            aria-label="More actions"
+                            aria-expanded={isMenuOpen}
+                            className="
+                              flex
+                              items-center
+                              justify-center
+                              w-8
+                              h-8
+                              rounded-lg
+                              hover:bg-white/10
+                              transition-colors
+                            "
+                          >
+                            <MoreVertical
+                              className="
+                                w-4
+                                h-4
+                                text-[#94A3B8]
+                              "
+                            />
+                          </button>
+
+                          {/* ACTION MENU */}
+                          {isMenuOpen && (
+                            <div
+                              className="
+                                absolute
+                                right-0
+                                top-9
+                                w-40
+                                bg-[#1E1B4B]
+                                border
+                                border-white/10
+                                rounded-xl
+                                shadow-xl
+                                py-1.5
+                                z-50
+                              "
+                            >
+                              {menuActions.map(
+                                ({ icon: ActionIcon, label }) => (
+                                  <button
+                                    type="button"
+                                    key={label}
+                                    onClick={() => setOpenMenuId(null)}
+                                    className="
+                                      flex
+                                      items-center
+                                      gap-2.5
+                                      w-full
+                                      px-3.5
+                                      py-2
+                                      text-sm
+                                      text-white
+                                      hover:bg-white/5
+                                    "
+                                  >
+                                    <ActionIcon className="w-4 h-4" />
+                                    {label}
+                                  </button>
+                                ),
+                              )}
+
+                              {/* STAR */}
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  toggleStar(file.id);
+
+                                  setOpenMenuId(null);
+                                }}
+                                className="
+                                  flex
+                                  items-center
+                                  gap-2.5
+                                  w-full
+                                  px-3.5
+                                  py-2
+                                  text-sm
+                                  text-white
+                                  hover:bg-white/5
+                                "
+                              >
+                                <Star className="w-4 h-4" />
+
+                                {file.starred ? "Unstar" : "Star"}
+                              </button>
+
+                              <div className="my-1 border-t border-white/10" />
+
+                              {/* DELETE */}
+                              <button
+                                type="button"
+                                onClick={() => setOpenMenuId(null)}
+                                className="
+                                  flex
+                                  items-center
+                                  gap-2.5
+                                  w-full
+                                  px-3.5
+                                  py-2
+                                  text-sm
+                                  text-red-400
+                                  hover:bg-white/5
+                                "
+                              >
+                                <Trash2 className="w-4 h-4" />
+                                Delete
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {/* ==================================================
+          GRID VIEW
+      ================================================== */}
+      {currentView === "grid" && (
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-5">
+          {sortedFiles.map((file) => {
+            const style = fileTypeStyles[file.type];
+
+            const isMenuOpen = openMenuId === file.id;
+
+            return (
+              <div
+                key={file.id}
+                className="
+                  group
+                  relative
+                  bg-white/5
+                  hover:bg-white/[0.08]
+                  border
+                  border-white/10
+                  hover:border-[#8B5CF6]/40
+                  rounded-2xl
+                  p-5
+                  transition-all
+                  duration-300
+                  hover:-translate-y-1
+                "
+              >
+                {/* THREE DOT */}
+                <div className="absolute top-4 right-4">
+                  <button
+                    type="button"
+                    onClick={(event) => {
+                      event.stopPropagation();
+
+                      setOpenMenuId(isMenuOpen ? null : file.id);
+
+                      setSortOpen(false);
+                    }}
+                    aria-label={`More actions for ${file.name}`}
+                    aria-expanded={isMenuOpen}
+                    className="
+                      flex
+                      items-center
+                      justify-center
+                      w-7
+                      h-7
+                      rounded-lg
+                      text-[#94A3B8]
+                      hover:bg-white/10
+                      hover:text-white
+                      transition-colors
+                    "
+                  >
+                    <MoreVertical className="w-4 h-4" />
+                  </button>
+
+                  {/* GRID ACTION MENU */}
+                  {isMenuOpen && (
+                    <div
+                      className="
+                        absolute
+                        right-0
+                        top-8
+                        w-40
+                        bg-[#1E1B4B]
+                        border
+                        border-white/10
+                        rounded-xl
+                        shadow-xl
+                        py-1.5
+                        z-50
+                      "
+                    >
+                      {menuActions.map(({ icon: ActionIcon, label }) => (
+                        <button
+                          type="button"
+                          key={label}
+                          onClick={() => setOpenMenuId(null)}
+                          className="
+                              flex
+                              items-center
+                              gap-2.5
+                              w-full
+                              px-3.5
+                              py-2
+                              text-xs
+                              text-white
+                              hover:bg-white/5
+                            "
+                        >
+                          <ActionIcon className="w-3.5 h-3.5" />
+                          {label}
+                        </button>
+                      ))}
+
+                      {/* STAR */}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          toggleStar(file.id);
+
+                          setOpenMenuId(null);
+                        }}
+                        className="
+                          flex
+                          items-center
+                          gap-2.5
+                          w-full
+                          px-3.5
+                          py-2
+                          text-xs
+                          text-white
+                          hover:bg-white/5
+                        "
+                      >
+                        <Star className="w-3.5 h-3.5" />
+
+                        {file.starred ? "Unstar" : "Star"}
+                      </button>
+
+                      <div className="my-1 border-t border-white/10" />
+
+                      {/* DELETE */}
+                      <button
+                        type="button"
+                        onClick={() => setOpenMenuId(null)}
+                        className="
+                          flex
+                          items-center
+                          gap-2.5
+                          w-full
+                          px-3.5
+                          py-2
+                          text-xs
+                          text-red-400
+                          hover:bg-white/5
+                        "
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                        Delete
+                      </button>
                     </div>
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
+                  )}
+                </div>
+
+                {/* FILE ICON */}
+                <div className="relative w-fit mb-4">
+                  <span
+                    className={`
+                      flex
+                      items-center
+                      justify-center
+                      w-14
+                      h-14
+                      rounded-xl
+                      ${style.bg}
+                    `}
+                  >
+                    <span className="text-xs font-bold text-white">
+                      {style.label}
+                    </span>
+                  </span>
+
+                  {/* STAR BADGE */}
+                  {file.starred && (
+                    <button
+                      type="button"
+                      onClick={() => toggleStar(file.id)}
+                      aria-label="Unstar file"
+                      className="
+                        absolute
+                        -top-1.5
+                        -right-1.5
+                        flex
+                        items-center
+                        justify-center
+                        w-6
+                        h-6
+                        rounded-full
+                        bg-[#8B5CF6]
+                        border-2
+                        border-[#1E1B4B]
+                      "
+                    >
+                      <Star className="w-3 h-3 fill-white text-white" />
+                    </button>
+                  )}
+
+                  {/* SHARED BADGE */}
+                  {file.shared && !file.starred && (
+                    <span
+                      className="
+                          absolute
+                          -top-1.5
+                          -right-1.5
+                          flex
+                          items-center
+                          justify-center
+                          w-6
+                          h-6
+                          rounded-full
+                          bg-[#22C55E]
+                          border-2
+                          border-[#1E1B4B]
+                        "
+                    >
+                      <Share2 className="w-3 h-3 text-white" />
+                    </span>
+                  )}
+                </div>
+
+                {/* NAME */}
+                <h3
+                  className="
+                    text-base
+                    font-semibold
+                    text-white
+                    truncate
+                    mb-0.5
+                  "
+                  title={file.name}
+                >
+                  {file.name}
+                </h3>
+
+                {/* TYPE + SIZE */}
+                <p className="text-sm text-[#94A3B8] mb-2">
+                  {file.type} • {file.size}
+                </p>
+
+                {/* DATE */}
+                <p className="flex items-center gap-1.5 text-xs text-[#94A3B8]">
+                  <Clock className="w-3.5 h-3.5 shrink-0" />
+
+                  <span className="truncate">Updated {file.modified}</span>
+                </p>
+              </div>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 }

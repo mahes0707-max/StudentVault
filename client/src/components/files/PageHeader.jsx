@@ -1,31 +1,36 @@
 import React from "react";
-import { UploadCloud, FolderPlus } from "lucide-react";
+import { FolderPlus } from "lucide-react";
+import NewFileMenu from "./NewFileMenu";
 
-export default function PageHeader({ onUpload, onCreateFolder }) {
+export default function PageHeader({
+  onUpload = () => {},
+  onCreateFolder = () => {},
+}) {
   return (
-    <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5">
+    <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+      
+      {/* Left */}
       <div>
-        <h1 className="text-2xl sm:text-3xl font-bold text-white">My Files</h1>
-        <p className="text-sm sm:text-base text-[#94A3B8] mt-1">
-          Organize, access, and manage your study materials
+        <h1 className="text-2xl sm:text-3xl font-bold text-white">
+          My Files
+        </h1>
+
+        <p className="mt-1 text-sm text-[#94A3B8]">
+          Manage and organize your academic files.
         </p>
       </div>
 
-      <div className="flex items-center gap-3">
-        <button
-          onClick={onCreateFolder}
-          className="inline-flex items-center gap-2 border border-white/15 hover:border-white/30 hover:bg-white/5 text-white font-medium px-5 py-2.5 rounded-xl transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#8B5CF6]"
-        >
-          <FolderPlus className="w-4 h-4" />
-          New Folder
-        </button>
-        <button
-          onClick={onUpload}
-          className="inline-flex items-center gap-2 bg-[#8B5CF6] hover:bg-[#7c4fe0] text-white font-semibold px-5 py-2.5 rounded-xl transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
-        >
-          <UploadCloud className="w-4 h-4" />
-          Upload Files
-        </button>
+      {/* Right */}
+      <div className="flex items-center gap-2">
+        
+        {/* New File dropdown */}
+        <NewFileMenu
+          onUploadClick={onUpload}
+          onCreateFolderClick={onCreateFolder}
+        />
+
+        
+
       </div>
     </div>
   );

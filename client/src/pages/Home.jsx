@@ -1,23 +1,27 @@
+import Navbar from "../components/home/Navbar";
 import Hero from "../components/home/Hero";
-import Stats from "../components/home/Stats";
-import Features from "../components/home/Features";
-import WhyChooseUs from "../components/home/WhyChooseUs";
-import Modules from "../components/home/Modules";
-import Testimonials from "../components/home/Testimonials";
-import FAQ from "../components/home/FAQ";
+import WhatIsStudentVault from "../components/home/WhatIsStudentVault";
+import WhyStudentVault from "../components/home/WhyStudentVault";
+import CoreFeatures from "../components/home/CoreFeatures";
 import CTA from "../components/home/CTA";
+import Footer from "../components/home/Footer";
 
-export default function Home() {
+const Home = () => {
   return (
-    <>
-      <Hero />
-      <Stats />
-      <Features />
-      <WhyChooseUs />
-      <Modules />
-      <Testimonials />
-      <FAQ />
-      <CTA />
-    </>
+    <div className="min-h-screen w-full bg-[var(--bg)] transition-colors duration-300">
+      <Navbar />
+
+      <main className="w-full">
+        <Hero />
+        <WhatIsStudentVault />
+        <WhyStudentVault />
+        <CoreFeatures />
+        <CTA />
+      </main>
+
+      <Footer />
+    </div>
   );
-}
+};
+
+export default Home;
