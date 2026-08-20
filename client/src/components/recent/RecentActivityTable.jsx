@@ -99,6 +99,10 @@ export default function RecentActivityTable() {
 
   const [openMenuId, setOpenMenuId] = useState(null);
   const [sortOpen, setSortOpen] = useState(false);
+  const [menuPosition, setMenuPosition] = useState({
+  top: 0,
+  left: 0,
+});
 
   const sortRef = useRef(null);
 
@@ -479,28 +483,41 @@ export default function RecentActivityTable() {
                           data-recent-menu={item.id}
                         >
                           <button
-                            type="button"
-                            onClick={() =>
-                              setOpenMenuId(
-                                isMenuOpen
-                                  ? null
-                                  : item.id
-                              )
-                            }
-                            aria-label="More actions"
-                            aria-expanded={isMenuOpen}
-                            className="flex items-center justify-center w-8 h-8 rounded-lg hover:bg-white/10 transition-colors"
-                          >
-                            <MoreVertical className="w-4 h-4 text-[#94A3B8]" />
-                          </button>
+                        type="button"
+                        onClick={(event) => {
+                          event.stopPropagation();
+
+                          if (isMenuOpen) {
+                            setOpenMenuId(null);
+                            return;
+                          }
+
+                          const rect = event.currentTarget.getBoundingClientRect();
+
+                          setMenuPosition({
+                            top: rect.top - 8,
+                            left: rect.right - 160,
+                          });
+
+                          setOpenMenuId(item.id);
+                          setSortOpen(false);
+                        }}
+                        aria-label="More actions"
+                        aria-expanded={isMenuOpen}
+                        className="flex items-center justify-center w-8 h-8 rounded-lg hover:bg-white/10 transition-colors"
+                      >
+                        <MoreVertical className="w-4 h-4 text-[#94A3B8]" />
+                      </button>
 
                           {isMenuOpen && (
-                            <ActionMenu
-                                item={item}
-                                onClose={() => setOpenMenuId(null)}
-                                onDelete={() => handleDelete(item.id)}
-                              />
-                          )}
+                          <ActionMenu
+                            item={item}
+                            onClose={() => setOpenMenuId(null)}
+                            onDelete={() => handleDelete(item.id)}
+                            fixedPosition
+                            menuPosition={menuPosition}
+                          />
+                        )}
                         </div>
                       </div>
                     </td>
@@ -651,25 +668,40 @@ export default function RecentActivityTable() {
    ACTION MENU
 ===================================================== */
 
-function ActionMenu({ item, onClose, onDelete }) {
+function ActionMenu({
+  item,
+  onClose,
+  onDelete,
+  fixedPosition = false,
+  menuPosition,
+}) {
   const isFolder = item.kind === "folder";
 
   return (
     <div
-      className="
-        absolute
-        right-0
-        top-9
-        w-40
-        max-w-[calc(100vw-2rem)]
-        bg-[#1E1B4B]
-        border border-white/10
-        rounded-xl
-        shadow-xl
-        py-1.5
-        z-50
-      "
-    >
+  className={`
+    ${fixedPosition ? "fixed" : "absolute"}
+    ${!fixedPosition ? "right-0 top-9" : ""}
+    w-40
+    max-w-[calc(100vw-2rem)]
+    bg-[#1E1B4B]
+    border border-white/10
+    rounded-xl
+    shadow-2xl
+    py-1.5
+    z-[100]
+  `}
+  style={
+    fixedPosition
+      ? {
+          top: `${menuPosition.top}px`,
+          left: `${menuPosition.left}px`,
+          transform: "translateY(-100%)",
+        }
+      : undefined
+  }
+>
+  
       <button
         type="button"
         onClick={onClose}

@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   FileText,
   Presentation,
@@ -9,6 +9,7 @@ import {
   Share2,
   Trash2,
   MoreVertical,
+  Link2,
 } from "lucide-react";
 
 const fileTypeStyles = {
@@ -65,18 +66,40 @@ const initialFiles = [
 export default function RecentFilesTable() {
   const [files, setFiles] = useState(initialFiles);
   const [openMenuId, setOpenMenuId] = useState(null);
-
+  const menuRef = useRef(null);
   const toggleStar = (id) => {
     setFiles((prev) =>
       prev.map((f) => (f.id === id ? { ...f, starred: !f.starred } : f))
     );
   };
 
+  const handleDelete = (id) => {
+  setFiles((prev) => prev.filter((file) => file.id !== id));
+  setOpenMenuId(null);
+};
+
+useEffect(() => {
+  const handleOutsideClick = (event) => {
+    if (
+      menuRef.current &&
+      !menuRef.current.contains(event.target)
+    ) {
+      setOpenMenuId(null);
+    }
+  };
+
+  document.addEventListener("mousedown", handleOutsideClick);
+
+  return () => {
+    document.removeEventListener("mousedown", handleOutsideClick);
+  };
+}, []);
+
   return (
     <div className="bg-[#1E1B4B]/60 border border-white/10 rounded-[20px] p-4 sm:p-6 overflow-hidden">
       <div className="flex items-center justify-between mb-5">
         <h2 className="text-base font-semibold text-white">Recent Files</h2>
-        <a href="#" className="text-sm font-medium text-[#8B5CF6] hover:text-[#c7b3f9] transition-colors">
+        <a href="/dashboard/recent" className="text-sm font-medium text-[#8B5CF6] hover:text-[#c7b3f9] transition-colors">
           View all
         </a>
       </div>
@@ -128,8 +151,12 @@ export default function RecentFilesTable() {
                         />
                       </button>
 
-                      <div className="relative">
+                      <div
+                            ref={isMenuOpen ? menuRef : null}
+                            className="relative"
+                          >
                         <button
+                          type="button"
                           onClick={() => setOpenMenuId(isMenuOpen ? null : file.id)}
                           aria-label="More actions"
                           aria-expanded={isMenuOpen}
@@ -148,10 +175,14 @@ export default function RecentFilesTable() {
                               <Share2 className="w-4 h-4" />
                               Copy Link
                             </button>
-                            <button className="flex items-center gap-2.5 w-full px-3.5 py-2 text-sm text-red-400 hover:bg-white/5">
-                              <Trash2 className="w-4 h-4" />
-                              Delete
-                            </button>
+                            <button
+                                type="button"
+                                onClick={() => handleDelete(file.id)}
+                                className="flex items-center gap-2.5 w-full px-3.5 py-2 text-sm text-red-400 hover:bg-white/5"
+                              >
+                                <Trash2 className="w-4 h-4" />
+                                Delete
+                              </button>
                             <button className="flex items-center gap-2.5 w-full px-3.5 py-2 text-sm text-white hover:bg-white/5">
                               <Link2 className="w-4 h-4" />
                               Rename

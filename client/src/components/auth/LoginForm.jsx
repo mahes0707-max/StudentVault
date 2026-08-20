@@ -58,7 +58,7 @@ export default function LoginForm() {
               placeholder="Enter your email"
               autoComplete="email"
               aria-invalid={Boolean(errors.email)}
-              className={`w-full rounded-xl border bg-white/5 py-3 pl-11 pr-4 text-sm text-white placeholder:text-slate-500 outline-none  transition-colors focus:ring-2 focus:ring-violet-500/60 ${
+              className={`w-full rounded-xl border bg-white/5 py-3 pl-11 pr-4 text-sm text-white placeholder:text-slate-500 outline-none transition-colors focus:ring-2 focus:ring-violet-500/60 autofill:bg-[#111827] ${
                 errors.email
                   ? "border-red-500/60 focus:border-red-500"
                   : "border-white/10 focus:border-violet-500"

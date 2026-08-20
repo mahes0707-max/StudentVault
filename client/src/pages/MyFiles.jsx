@@ -4,7 +4,6 @@ import StatsCards from "../components/dashboard/StatsCards";
 import PageHeader from "../components/files/PageHeader";
 import FoldersSection from "../components/files/FoldersSection";
 import FilesTable from "../components/files/FilesTable";
-import FilesGrid from "../components/files/FilesGrid";
 import Pagination from "../components/files/Pagination";
 import UploadModal from "../components/files/UploadModal";
 export default function MyFiles() {
@@ -27,7 +26,7 @@ export default function MyFiles() {
           onViewChange={setViewMode}
         />
       ) : (
-        <FilesGrid
+        <FilesTable
           viewMode={viewMode}
           onViewChange={setViewMode}
         />

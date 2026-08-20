@@ -1,6 +1,7 @@
 import React from "react";
+import { Link } from "react-router-dom";
 import { UploadCloud, Folder, Share2, Trash2, Link2 } from "lucide-react";
-
+import RecentActivityFullView from "../RecentActivity/RecentActivityFullView";
 const activities = [
   {
     icon: UploadCloud,
@@ -49,9 +50,12 @@ export default function RecentActivity() {
     <div className="bg-[#1E1B4B]/60 border border-white/10 rounded-[20px] p-6">
       <div className="flex items-center justify-between mb-6">
         <h2 className="text-base font-semibold text-white">Recent Activity</h2>
-        <a href="#" className="text-sm font-medium text-[#8B5CF6] hover:text-[#c7b3f9] transition-colors">
+        <Link
+          to="/dashboard/recent-activity"
+          className="text-sm font-medium text-[#8B5CF6] hover:text-[#c7b3f9] transition-colors"
+        >
           View all
-        </a>
+        </Link>
       </div>
 
       <ol className="relative space-y-6 before:absolute before:left-[17px] before:top-2 before:bottom-2 before:w-px before:bg-white/10">

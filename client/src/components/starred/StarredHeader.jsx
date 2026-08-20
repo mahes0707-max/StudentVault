@@ -1,5 +1,5 @@
 import React from "react";
-import { Star, Trash2 } from "lucide-react";
+import { Star } from "lucide-react";
 
 export default function StarredHeader({ onRemoveAll }) {
   return (
@@ -13,14 +13,6 @@ export default function StarredHeader({ onRemoveAll }) {
           </p>
         </div>
       </div>
-
-      <button
-        onClick={onRemoveAll}
-        className="inline-flex items-center gap-2 border border-white/15 hover:border-white/30 hover:bg-white/5 text-white font-medium px-5 py-2.5 rounded-xl transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#8B5CF6] self-start"
-      >
-        <Trash2 className="w-4 h-4" />
-        Remove all
-      </button>
     </div>
   );
 }

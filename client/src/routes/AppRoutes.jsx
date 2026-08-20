@@ -1,5 +1,4 @@
 import { Routes, Route } from "react-router-dom";
-
 import MainLayout from "../layouts/MainLayout";
 import AuthLayout from "../components/auth/AuthLayout";
 import DashboardLayout from "../layouts/DashboardLayout";
@@ -18,6 +17,10 @@ import Trash from "../pages/Trash";
 import Profile from "../pages/Profile";
 import Settings from "../pages/Settings";
 import Logout from "../pages/auth/Logout";
+import Storage from "../components/storage/Storage";
+import RecentActivityFullView from "../components/RecentActivity/RecentActivityFullView";
+
+
 export default function AppRoutes() {
   return (
     <Routes>
@@ -44,10 +47,11 @@ export default function AppRoutes() {
       <Route path="trash" element={<Trash />} />
       <Route path="profile" element={<Profile />} />
       <Route path="settings" element={<Settings />} />
+      <Route path="recent-activity" element={<RecentActivityFullView />} />
       
     </Route> 
-
-
+      <Route path="/storage" element={<Storage />} />
+      
       {/* 404 */}
       <Route path="*" element={<NotFound />} />
 

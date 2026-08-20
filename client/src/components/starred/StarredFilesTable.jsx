@@ -86,10 +86,7 @@ export default function StarredFilesTable() {
      Default = LIST
   ----------------------------- */
   const [viewMode, setViewMode] = useState(() => {
-    return (
-      localStorage.getItem(VIEW_MODE_KEY) ||
-      "list"
-    );
+    return localStorage.getItem(VIEW_MODE_KEY) || "list";
   });
 
   /* -----------------------------
@@ -97,38 +94,32 @@ export default function StarredFilesTable() {
      Default = DATE STARRED
   ----------------------------- */
   const [sortBy, setSortBy] = useState(() => {
-    return (
-      localStorage.getItem(SORT_BY_KEY) ||
-      "date"
-    );
+    return localStorage.getItem(SORT_BY_KEY) || "date";
   });
 
-  const [openMenuId, setOpenMenuId] =
-    useState(null);
+  const [openMenuId, setOpenMenuId] = useState(null);
 
-  const [sortOpen, setSortOpen] =
-    useState(false);
+  const [sortOpen, setSortOpen] = useState(false);
 
   const containerRef = useRef(null);
+
+  const [menuPosition, setMenuPosition] = useState({
+  top: 0,
+  left: 0,
+});
 
   /* -----------------------------
      Persist view
   ----------------------------- */
   useEffect(() => {
-    localStorage.setItem(
-      VIEW_MODE_KEY,
-      viewMode
-    );
+    localStorage.setItem(VIEW_MODE_KEY, viewMode);
   }, [viewMode]);
 
   /* -----------------------------
      Persist sort
   ----------------------------- */
   useEffect(() => {
-    localStorage.setItem(
-      SORT_BY_KEY,
-      sortBy
-    );
+    localStorage.setItem(SORT_BY_KEY, sortBy);
   }, [sortBy]);
 
   /* -----------------------------
@@ -138,25 +129,17 @@ export default function StarredFilesTable() {
     const handleOutsideClick = (event) => {
       if (
         containerRef.current &&
-        !containerRef.current.contains(
-          event.target
-        )
+        !containerRef.current.contains(event.target)
       ) {
         setOpenMenuId(null);
         setSortOpen(false);
       }
     };
 
-    document.addEventListener(
-      "mousedown",
-      handleOutsideClick
-    );
+    document.addEventListener("mousedown", handleOutsideClick);
 
     return () => {
-      document.removeEventListener(
-        "mousedown",
-        handleOutsideClick
-      );
+      document.removeEventListener("mousedown", handleOutsideClick);
     };
   }, []);
 
@@ -164,50 +147,42 @@ export default function StarredFilesTable() {
      Remove from starred
   ----------------------------- */
   const removeFromStarred = (id) => {
+    setFiles((prev) => prev.filter((file) => file.id !== id));
+
+    setOpenMenuId(null);
+  };
+
+  const renameFile = (id) => {
+    const file = files.find((file) => file.id === id);
+
+    if (!file) return;
+
+    const newName = window.prompt("Enter new file name:", file.name);
+
+    if (!newName || !newName.trim()) {
+      setOpenMenuId(null);
+      return;
+    }
+
     setFiles((prev) =>
-      prev.filter((file) => file.id !== id)
+      prev.map((item) =>
+        item.id === id
+          ? {
+              ...item,
+              name: newName.trim(),
+            }
+          : item,
+      ),
     );
 
     setOpenMenuId(null);
   };
 
-
-  const renameFile = (id) => {
-  const file = files.find((file) => file.id === id);
-
-  if (!file) return;
-
-  const newName = window.prompt(
-    "Enter new file name:",
-    file.name
-  );
-
-  if (!newName || !newName.trim()) {
-    setOpenMenuId(null);
-    return;
-  }
-
-  setFiles((prev) =>
-    prev.map((item) =>
-      item.id === id
-        ? {
-            ...item,
-            name: newName.trim(),
-          }
-        : item
-    )
-  );
-
-  setOpenMenuId(null);
-};
-
   /* -----------------------------
      Delete
   ----------------------------- */
   const deleteFile = (id) => {
-    setFiles((prev) =>
-      prev.filter((file) => file.id !== id)
-    );
+    setFiles((prev) => prev.filter((file) => file.id !== id));
 
     setOpenMenuId(null);
   };
@@ -215,21 +190,17 @@ export default function StarredFilesTable() {
   /* -----------------------------
      Sorting
   ----------------------------- */
-  const sortedFiles = [...files].sort(
-    (a, b) => {
-      if (sortBy === "name") {
-        return a.name.localeCompare(
-          b.name
-        );
-      }
-
-      if (sortBy === "date") {
-        return a.id - b.id;
-      }
-
-      return 0;
+  const sortedFiles = [...files].sort((a, b) => {
+    if (sortBy === "name") {
+      return a.name.localeCompare(b.name);
     }
-  );
+
+    if (sortBy === "date") {
+      return a.id - b.id;
+    }
+
+    return 0;
+  });
 
   return (
     <div
@@ -244,11 +215,11 @@ export default function StarredFilesTable() {
         sm:p-6
       "
     >
-
       {/* =========================================
           HEADER
       ========================================= */}
-      <div className="
+      <div
+        className="
         flex
         flex-col
         gap-4
@@ -256,35 +227,35 @@ export default function StarredFilesTable() {
         sm:flex-row
         sm:items-center
         sm:justify-between
-      ">
-
-        <h2 className="
+      "
+      >
+        <h2
+          className="
           text-base
           font-semibold
           text-white
-        ">
+        "
+        >
           Starred Files
         </h2>
 
-        <div className="
+        <div
+          className="
           flex
           items-center
           justify-between
           sm:justify-end
           gap-2
-        ">
-
+        "
+        >
           {/* =====================================
               SORT
           ===================================== */}
           <div className="relative">
-
             <button
               type="button"
               onClick={() => {
-                setSortOpen(
-                  (prev) => !prev
-                );
+                setSortOpen((prev) => !prev);
 
                 setOpenMenuId(null);
               }}
@@ -305,21 +276,22 @@ export default function StarredFilesTable() {
                 whitespace-nowrap
               "
             >
-
-              <span className="
+              <span
+                className="
                 text-white
                 font-medium
-              ">
+              "
+              >
                 Sort by:
               </span>
 
-              <span className="
+              <span
+                className="
                 text-white
                 font-medium
-              ">
-                {sortBy === "date"
-                  ? "Date Starred"
-                  : "Name"}
+              "
+              >
+                {sortBy === "date" ? "Date Starred" : "Name"}
               </span>
 
               <ChevronDown
@@ -328,19 +300,15 @@ export default function StarredFilesTable() {
                   h-3.5
                   text-white
                   transition-transform
-                  ${
-                    sortOpen
-                      ? "rotate-180"
-                      : ""
-                  }
+                  ${sortOpen ? "rotate-180" : ""}
                 `}
               />
-
             </button>
 
             {/* SORT DROPDOWN */}
             {sortOpen && (
-              <div className="
+              <div
+                className="
                 absolute
                 left-0
                 sm:left-auto
@@ -355,8 +323,8 @@ export default function StarredFilesTable() {
                 shadow-xl
                 p-1.5
                 z-50
-              ">
-
+              "
+              >
                 {/* DATE */}
                 <button
                   type="button"
@@ -381,15 +349,15 @@ export default function StarredFilesTable() {
                     }
                   `}
                 >
-                  <span>
-                    Date Starred
-                  </span>
+                  <span>Date Starred</span>
 
                   {sortBy === "date" && (
-                    <span className="
+                    <span
+                      className="
                       text-xs
                       text-[#94A3B8]
-                    ">
+                    "
+                    >
                       Newest
                     </span>
                   )}
@@ -419,20 +387,19 @@ export default function StarredFilesTable() {
                     }
                   `}
                 >
-                  <span>
-                    Name
-                  </span>
+                  <span>Name</span>
 
                   {sortBy === "name" && (
-                    <span className="
+                    <span
+                      className="
                       text-xs
                       text-[#94A3B8]
-                    ">
+                    "
+                    >
                       A-Z
                     </span>
                   )}
                 </button>
-
               </div>
             )}
           </div>
@@ -441,7 +408,8 @@ export default function StarredFilesTable() {
               VIEW TOGGLE
               LIST FIRST
           ===================================== */}
-          <div className="
+          <div
+            className="
             flex
             items-center
             gap-1
@@ -450,18 +418,14 @@ export default function StarredFilesTable() {
             border-white/10
             rounded-xl
             p-1
-          ">
-
+          "
+          >
             {/* LIST */}
             <button
               type="button"
-              onClick={() =>
-                setViewMode("list")
-              }
+              onClick={() => setViewMode("list")}
               aria-label="List view"
-              aria-pressed={
-                viewMode === "list"
-              }
+              aria-pressed={viewMode === "list"}
               className={`
                 flex
                 items-center
@@ -483,13 +447,9 @@ export default function StarredFilesTable() {
             {/* GRID */}
             <button
               type="button"
-              onClick={() =>
-                setViewMode("grid")
-              }
+              onClick={() => setViewMode("grid")}
               aria-label="Grid view"
-              aria-pressed={
-                viewMode === "grid"
-              }
+              aria-pressed={viewMode === "grid"}
               className={`
                 flex
                 items-center
@@ -507,9 +467,7 @@ export default function StarredFilesTable() {
             >
               <LayoutGrid className="w-4 h-4" />
             </button>
-
           </div>
-
         </div>
       </div>
 
@@ -517,15 +475,18 @@ export default function StarredFilesTable() {
           EMPTY STATE
       ========================================= */}
       {sortedFiles.length === 0 && (
-        <div className="
+        <div
+          className="
           flex
           flex-col
           items-center
           justify-center
           py-16
           text-center
-        ">
-          <div className="
+        "
+        >
+          <div
+            className="
             flex
             items-center
             justify-center
@@ -534,7 +495,8 @@ export default function StarredFilesTable() {
             rounded-2xl
             bg-[#8B5CF6]/15
             mb-4
-          ">
+          "
+          >
             <Star
               className="
                 w-7
@@ -544,19 +506,23 @@ export default function StarredFilesTable() {
             />
           </div>
 
-          <h3 className="
+          <h3
+            className="
             text-base
             font-semibold
             text-white
-          ">
+          "
+          >
             No starred files
           </h3>
 
-          <p className="
+          <p
+            className="
             mt-1
             text-sm
             text-[#94A3B8]
-          ">
+          "
+          >
             Files you star will appear here.
           </p>
         </div>
@@ -565,107 +531,118 @@ export default function StarredFilesTable() {
       {/* =========================================
           LIST VIEW
       ========================================= */}
-      {viewMode === "list" &&
-        sortedFiles.length > 0 && (
-          <div className="
+      {viewMode === "list" && sortedFiles.length > 0 && (
+        <div
+          className="
             overflow-x-auto
             -mx-2
-          ">
-
-            <table className="
+          "
+        >
+          <table
+            className="
               w-full
               min-w-[720px]
               text-left
-            ">
-
-              <thead>
-                <tr className="
+            "
+          >
+            <thead>
+              <tr
+                className="
                   text-xs
                   text-[#94A3B8]
                   uppercase
                   tracking-wide
-                ">
-
-                  <th className="
+                "
+              >
+                <th
+                  className="
                     font-medium
                     px-2
                     pb-3
-                  ">
-                    Name
-                  </th>
+                  "
+                >
+                  Name
+                </th>
 
-                  <th className="
+                <th
+                  className="
                     font-medium
                     px-2
                     pb-3
-                  ">
-                    Type
-                  </th>
+                  "
+                >
+                  Type
+                </th>
 
-                  <th className="
+                <th
+                  className="
                     font-medium
                     px-2
                     pb-3
-                  ">
-                    Size
-                  </th>
+                  "
+                >
+                  Size
+                </th>
 
-                  <th className="
+                <th
+                  className="
                     font-medium
                     px-2
                     pb-3
-                  ">
-                    Starred on
-                  </th>
+                  "
+                >
+                  Starred on
+                </th>
 
-                  <th className="
+                <th
+                  className="
                     font-medium
                     px-2
                     pb-3
                     text-right
-                  ">
-                    Actions
-                  </th>
+                  "
+                >
+                  Actions
+                </th>
+              </tr>
+            </thead>
 
-                </tr>
-              </thead>
-
-              <tbody className="
+            <tbody
+              className="
                 divide-y
                 divide-white/5
-              ">
+              "
+            >
+              {sortedFiles.map((file) => {
+                const style = fileTypeStyles[file.type];
 
-                {sortedFiles.map((file) => {
+                const isMenuOpen = openMenuId === file.id;
 
-                  const style =
-                    fileTypeStyles[file.type];
-
-                  const isMenuOpen =
-                    openMenuId === file.id;
-
-                  return (
-                    <tr
-                      key={file.id}
-                      className="
+                return (
+                  <tr
+                    key={file.id}
+                    className="
                         group
                         hover:bg-white/[0.03]
                         transition-colors
                       "
-                    >
-
-                      {/* NAME */}
-                      <td className="
+                  >
+                    {/* NAME */}
+                    <td
+                      className="
                         px-2
                         py-3.5
-                      ">
-                        <div className="
+                      "
+                    >
+                      <div
+                        className="
                           flex
                           items-center
                           gap-3
-                        ">
-
-                          <span
-                            className={`
+                        "
+                      >
+                        <span
+                          className={`
                               flex
                               items-center
                               justify-center
@@ -675,18 +652,21 @@ export default function StarredFilesTable() {
                               ${style.bg}
                               shrink-0
                             `}
-                          >
-                            <span className="
+                        >
+                          <span
+                            className="
                               text-[10px]
                               font-bold
                               text-white
                               tracking-tight
-                            ">
-                              {style.label}
-                            </span>
+                            "
+                          >
+                            {style.label}
                           </span>
+                        </span>
 
-                          <span className="
+                        <span
+                          className="
                             flex
                             items-center
                             gap-1.5
@@ -696,69 +676,79 @@ export default function StarredFilesTable() {
                             truncate
                             max-w-[200px]
                             sm:max-w-none
-                          ">
-                            {file.name}
+                          "
+                        >
+                          {file.name}
 
-                            <Star className="
+                          <Star
+                            className="
                               w-3.5
                               h-3.5
                               fill-[#F59E0B]
                               text-[#F59E0B]
                               shrink-0
-                            " />
-                          </span>
+                            "
+                          />
+                        </span>
+                      </div>
+                    </td>
 
-                        </div>
-                      </td>
-
-                      {/* TYPE */}
-                      <td className="
+                    {/* TYPE */}
+                    <td
+                      className="
                         px-2
                         py-3.5
                         text-sm
                         text-[#94A3B8]
-                      ">
-                        {file.type}
-                      </td>
+                      "
+                    >
+                      {file.type}
+                    </td>
 
-                      {/* SIZE */}
-                      <td className="
+                    {/* SIZE */}
+                    <td
+                      className="
                         px-2
                         py-3.5
                         text-sm
                         text-[#94A3B8]
-                      ">
-                        {file.size}
-                      </td>
+                      "
+                    >
+                      {file.size}
+                    </td>
 
-                      {/* STARRED */}
-                      <td className="
+                    {/* STARRED */}
+                    <td
+                      className="
                         px-2
                         py-3.5
                         text-sm
                         text-[#94A3B8]
-                      ">
-                        {file.starredOn}
-                      </td>
+                      "
+                    >
+                      {file.starredOn}
+                    </td>
 
-                      {/* ACTIONS */}
-                      <td className="
+                    {/* ACTIONS */}
+                    <td
+                      className="
                         px-2
                         py-3.5
-                      ">
-
-                        <div className="
+                      "
+                    >
+                      <div
+                        className="
                           flex
                           items-center
                           justify-end
                           gap-1
-                        ">
-
-                          {/* PREVIEW */}
-                          <button
-                            type="button"
-                            aria-label={`Preview ${file.name}`}
-                            className="
+                        "
+                      >
+                        {/* PREVIEW */}
+                        <button
+                          type="button"
+                          aria-label={`Preview ${file.name}`}
+                          className="
                               flex
                               items-center
                               justify-center
@@ -770,15 +760,15 @@ export default function StarredFilesTable() {
                               hover:text-white
                               transition-colors
                             "
-                          >
-                            <Eye className="w-4 h-4" />
-                          </button>
+                        >
+                          <Eye className="w-4 h-4" />
+                        </button>
 
-                          {/* DOWNLOAD */}
-                          <button
-                            type="button"
-                            aria-label={`Download ${file.name}`}
-                            className="
+                        {/* DOWNLOAD */}
+                        <button
+                          type="button"
+                          aria-label={`Download ${file.name}`}
+                          className="
                               flex
                               items-center
                               justify-center
@@ -790,31 +780,35 @@ export default function StarredFilesTable() {
                               hover:text-white
                               transition-colors
                             "
-                          >
-                            <Download className="w-4 h-4" />
-                          </button>
+                        >
+                          <Download className="w-4 h-4" />
+                        </button>
 
-                          {/* THREE DOT */}
-                          <div className="relative">
+                        {/* THREE DOT */}
+                        <div className="relative">
+                          <button
+                            type="button"
+                            onClick={(event) => {
+                              event.stopPropagation();
 
-                            <button
-                              type="button"
-                              onClick={(event) => {
-                                event.stopPropagation();
-
-                                setOpenMenuId(
-                                  isMenuOpen
-                                    ? null
-                                    : file.id
-                                );
-
-                                setSortOpen(false);
-                              }}
-                              aria-label="More actions"
-                              aria-expanded={
-                                isMenuOpen
+                              if (isMenuOpen) {
+                                setOpenMenuId(null);
+                                return;
                               }
-                              className="
+
+                              const rect = event.currentTarget.getBoundingClientRect();
+
+                              setMenuPosition({
+                                top: rect.top - 8,
+                                left: rect.right - 176,
+                              });
+
+                              setOpenMenuId(file.id);
+                              setSortOpen(false);
+                            }}
+                            aria-label="More actions"
+                            aria-expanded={isMenuOpen}
+                            className="
                                 flex
                                 items-center
                                 justify-center
@@ -826,29 +820,33 @@ export default function StarredFilesTable() {
                                 hover:text-white
                                 transition-colors
                               "
-                            >
-                              <MoreVertical className="w-4 h-4" />
-                            </button>
+                          >
+                            <MoreVertical className="w-4 h-4" />
+                          </button>
 
-                            {isMenuOpen && (
-                              <div className="
-                                absolute
-                                right-0
-                                top-9
-                                w-44
-                                bg-[#1E1B4B]
-                                border
-                                border-white/10
-                                rounded-xl
-                                shadow-xl
-                                py-1.5
-                                z-50
-                              ">
-
-                                <button
-                                  type="button"
-                                  onClick={() => renameFile(file.id)}
-                                  className="
+                          {isMenuOpen && (
+                                  <div
+                                    className="
+                                      fixed
+                                      w-44
+                                      bg-[#1E1B4B]
+                                      border
+                                      border-white/10
+                                      rounded-xl
+                                      shadow-2xl
+                                      py-1.5
+                                      z-[100]
+                                      -translate-y-full
+                                    "
+                                    style={{
+                                      top: `${menuPosition.top}px`,
+                                      left: `${menuPosition.left}px`,
+                                    }}
+                                  >
+                              <button
+                                type="button"
+                                onClick={() => renameFile(file.id)}
+                                className="
                                     flex
                                     items-center
                                     gap-2.5
@@ -859,17 +857,15 @@ export default function StarredFilesTable() {
                                     text-white
                                     hover:bg-white/5
                                   "
-                                >
-                                  <Edit3 className="w-4 h-4" />
-                                  Rename
-                                </button>
+                              >
+                                <Edit3 className="w-4 h-4" />
+                                Rename
+                              </button>
 
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    setOpenMenuId(null)
-                                  }
-                                  className="
+                              <button
+                                type="button"
+                                onClick={() => setOpenMenuId(null)}
+                                className="
                                     flex
                                     items-center
                                     gap-2.5
@@ -880,19 +876,15 @@ export default function StarredFilesTable() {
                                     text-white
                                     hover:bg-white/5
                                   "
-                                >
-                                  <Share2 className="w-4 h-4" />
-                                  Share
-                                </button>
+                              >
+                                <Share2 className="w-4 h-4" />
+                                Share
+                              </button>
 
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    removeFromStarred(
-                                      file.id
-                                    )
-                                  }
-                                  className="
+                              <button
+                                type="button"
+                                onClick={() => removeFromStarred(file.id)}
+                                className="
                                     flex
                                     items-center
                                     gap-2.5
@@ -903,25 +895,23 @@ export default function StarredFilesTable() {
                                     text-white
                                     hover:bg-white/5
                                   "
-                                >
-                                  <X className="w-4 h-4" />
-                                  Remove from starred
-                                </button>
+                              >
+                                <X className="w-4 h-4" />
+                                Remove from starred
+                              </button>
 
-                                <div className="
+                              <div
+                                className="
                                   my-1
                                   border-t
                                   border-white/10
-                                " />
+                                "
+                              />
 
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    deleteFile(
-                                      file.id
-                                    )
-                                  }
-                                  className="
+                              <button
+                                type="button"
+                                onClick={() => deleteFile(file.id)}
+                                className="
                                     flex
                                     items-center
                                     gap-2.5
@@ -932,53 +922,45 @@ export default function StarredFilesTable() {
                                     text-red-400
                                     hover:bg-white/5
                                   "
-                                >
-                                  <Trash2 className="w-4 h-4" />
-                                  Delete
-                                </button>
-
-                              </div>
-                            )}
-
-                          </div>
-
+                              >
+                                <Trash2 className="w-4 h-4" />
+                                Delete
+                              </button>
+                            </div>
+                          )}
                         </div>
-                      </td>
-
-                    </tr>
-                  );
-                })}
-
-              </tbody>
-            </table>
-          </div>
-        )}
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
 
       {/* =========================================
           GRID VIEW
       ========================================= */}
-      {viewMode === "grid" &&
-        sortedFiles.length > 0 && (
-          <div className="
+      {viewMode === "grid" && sortedFiles.length > 0 && (
+        <div
+          className="
             grid
             grid-cols-2
             sm:grid-cols-3
             lg:grid-cols-5
             gap-5
-          ">
+          "
+        >
+          {sortedFiles.map((file) => {
+            const style = fileTypeStyles[file.type];
 
-            {sortedFiles.map((file) => {
+            const isMenuOpen = openMenuId === file.id;
 
-              const style =
-                fileTypeStyles[file.type];
-
-              const isMenuOpen =
-                openMenuId === file.id;
-
-              return (
-                <div
-                  key={file.id}
-                  className="
+            return (
+              <div
+                key={file.id}
+                className="
                     group
                     relative
                     bg-white/5
@@ -992,33 +974,27 @@ export default function StarredFilesTable() {
                     duration-300
                     hover:-translate-y-1
                   "
-                >
-
-                  {/* THREE DOT */}
-                  <div className="
+              >
+                {/* THREE DOT */}
+                <div
+                  className="
                     absolute
                     top-4
                     right-4
-                  ">
+                  "
+                >
+                  <button
+                    type="button"
+                    onClick={(event) => {
+                      event.stopPropagation();
 
-                    <button
-                      type="button"
-                      onClick={(event) => {
-                        event.stopPropagation();
+                      setOpenMenuId(isMenuOpen ? null : file.id);
 
-                        setOpenMenuId(
-                          isMenuOpen
-                            ? null
-                            : file.id
-                        );
-
-                        setSortOpen(false);
-                      }}
-                      aria-label={`More actions for ${file.name}`}
-                      aria-expanded={
-                        isMenuOpen
-                      }
-                      className="
+                      setSortOpen(false);
+                    }}
+                    aria-label={`More actions for ${file.name}`}
+                    aria-expanded={isMenuOpen}
+                    className="
                         flex
                         items-center
                         justify-center
@@ -1030,12 +1006,13 @@ export default function StarredFilesTable() {
                         hover:text-white
                         transition-colors
                       "
-                    >
-                      <MoreVertical className="w-4 h-4" />
-                    </button>
+                  >
+                    <MoreVertical className="w-4 h-4" />
+                  </button>
 
-                    {isMenuOpen && (
-                      <div className="
+                  {isMenuOpen && (
+                    <div
+                      className="
                         absolute
                         right-0
                         top-8
@@ -1047,12 +1024,12 @@ export default function StarredFilesTable() {
                         shadow-xl
                         py-1.5
                         z-50
-                      ">
-
-                        <button
-                          type="button"
-                          onClick={() => renameFile(file.id)}
-                          className="
+                      "
+                    >
+                      <button
+                        type="button"
+                        onClick={() => renameFile(file.id)}
+                        className="
                             flex
                             items-center
                             gap-2.5
@@ -1063,17 +1040,15 @@ export default function StarredFilesTable() {
                             text-white
                             hover:bg-white/5
                           "
-                        >
-                          <Edit3 className="w-3.5 h-3.5" />
-                          Rename
-                        </button>
+                      >
+                        <Edit3 className="w-3.5 h-3.5" />
+                        Rename
+                      </button>
 
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setOpenMenuId(null)
-                          }
-                          className="
+                      <button
+                        type="button"
+                        onClick={() => setOpenMenuId(null)}
+                        className="
                             flex
                             items-center
                             gap-2.5
@@ -1084,19 +1059,15 @@ export default function StarredFilesTable() {
                             text-white
                             hover:bg-white/5
                           "
-                        >
-                          <Share2 className="w-3.5 h-3.5" />
-                          Share
-                        </button>
+                      >
+                        <Share2 className="w-3.5 h-3.5" />
+                        Share
+                      </button>
 
-                        <button
-                          type="button"
-                          onClick={() =>
-                            removeFromStarred(
-                              file.id
-                            )
-                          }
-                          className="
+                      <button
+                        type="button"
+                        onClick={() => removeFromStarred(file.id)}
+                        className="
                             flex
                             items-center
                             gap-2.5
@@ -1107,29 +1078,23 @@ export default function StarredFilesTable() {
                             text-white
                             hover:bg-white/5
                           "
-                        >
-                          <X className="w-3.5 h-3.5" />
-                          Remove from starred
-                        </button>
+                      >
+                        <X className="w-3.5 h-3.5" />
+                        Remove from starred
+                      </button>
 
-                        <div className="
+                      <div
+                        className="
                           my-1
                           border-t
                           border-white/10
-                        " />
+                        "
+                      />
 
-
-
-                        
-
-                        <button
-                          type="button"
-                          onClick={() =>
-                            handleDelete(
-                              file.id
-                            )
-                          }
-                          className="
+                      <button
+                        type="button"
+                        onClick={() => deleteFile(file.id)}
+                        className="
                             flex
                             items-center
                             gap-2.5
@@ -1140,25 +1105,24 @@ export default function StarredFilesTable() {
                             text-red-400
                             hover:bg-white/5
                           "
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                          Delete
-                        </button>
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                        Delete
+                      </button>
+                    </div>
+                  )}
+                </div>
 
-                      </div>
-                    )}
-
-                  </div>
-
-                  {/* FILE ICON */}
-                  <div className="
+                {/* FILE ICON */}
+                <div
+                  className="
                     relative
                     w-fit
                     mb-4
-                  ">
-
-                    <span
-                      className={`
+                  "
+                >
+                  <span
+                    className={`
                         flex
                         items-center
                         justify-center
@@ -1167,18 +1131,21 @@ export default function StarredFilesTable() {
                         rounded-xl
                         ${style.bg}
                       `}
-                    >
-                      <span className="
+                  >
+                    <span
+                      className="
                         text-xs
                         font-bold
                         text-white
-                      ">
-                        {style.label}
-                      </span>
+                      "
+                    >
+                      {style.label}
                     </span>
+                  </span>
 
-                    {/* STAR BADGE */}
-                    <span className="
+                  {/* STAR BADGE */}
+                  <span
+                    className="
                       absolute
                       -top-1.5
                       -right-1.5
@@ -1191,61 +1158,67 @@ export default function StarredFilesTable() {
                       bg-[#F59E0B]
                       border-2
                       border-[#1E1B4B]
-                    ">
-                      <Star className="
+                    "
+                  >
+                    <Star
+                      className="
                         w-3
                         h-3
                         fill-white
                         text-white
-                      " />
-                    </span>
+                      "
+                    />
+                  </span>
+                </div>
 
-                  </div>
-
-                  {/* FILE NAME */}
-                  <h3
-                    title={file.name}
-                    className="
+                {/* FILE NAME */}
+                <h3
+                  title={file.name}
+                  className="
                       text-base
                       font-semibold
                       text-white
                       truncate
                       mb-1
                     "
-                  >
-                    {file.name}
-                  </h3>
+                >
+                  {file.name}
+                </h3>
 
-                  {/* TYPE + SIZE */}
-                  <p className="
+                {/* TYPE + SIZE */}
+                <p
+                  className="
                     text-sm
                     text-[#94A3B8]
                     mb-2
-                  ">
-                    {file.type} • {file.size}
-                  </p>
+                  "
+                >
+                  {file.type} • {file.size}
+                </p>
 
-                  {/* DATE */}
-                  <p className="
+                {/* DATE */}
+                <p
+                  className="
                     flex
                     items-center
                     gap-1.5
                     text-xs
                     text-[#94A3B8]
-                  ">
-                    <Clock className="
+                  "
+                >
+                  <Clock
+                    className="
                       w-3.5
                       h-3.5
                       shrink-0"
-                    />
+                  />
 
-                    <span className="truncate">
-                      Starred {file.starredOn}
-                    </span>
-                  </p>
+                  <span className="truncate">Starred {file.starredOn}</span>
+                </p>
 
-                  {/* QUICK ACTIONS */}
-                  <div className="
+                {/* QUICK ACTIONS */}
+                <div
+                  className="
                     flex
                     items-center
                     gap-2
@@ -1253,12 +1226,12 @@ export default function StarredFilesTable() {
                     pt-3
                     border-t
                     border-white/10
-                  ">
-
-                    <button
-                      type="button"
-                      aria-label={`Preview ${file.name}`}
-                      className="
+                  "
+                >
+                  <button
+                    type="button"
+                    aria-label={`Preview ${file.name}`}
+                    className="
                         flex
                         items-center
                         justify-center
@@ -1271,14 +1244,14 @@ export default function StarredFilesTable() {
                         hover:text-white
                         transition-colors
                       "
-                    >
-                      <Eye className="w-4 h-4" />
-                    </button>
+                  >
+                    <Eye className="w-4 h-4" />
+                  </button>
 
-                    <button
-                      type="button"
-                      aria-label={`Download ${file.name}`}
-                      className="
+                  <button
+                    type="button"
+                    aria-label={`Download ${file.name}`}
+                    className="
                         flex
                         items-center
                         justify-center
@@ -1291,19 +1264,15 @@ export default function StarredFilesTable() {
                         hover:text-white
                         transition-colors
                       "
-                    >
-                      <Download className="w-4 h-4" />
-                    </button>
-
-                  </div>
-
+                  >
+                    <Download className="w-4 h-4" />
+                  </button>
                 </div>
-              );
-            })}
-
-          </div>
-        )}
-
+              </div>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 }

@@ -8,6 +8,7 @@ import {
   ChevronDown,
   List,
   LayoutGrid,
+ 
 } from "lucide-react";
 
 const fileTypeStyles = {
@@ -18,74 +19,9 @@ const fileTypeStyles = {
   ZIP: { label: "#", bg: "bg-[#8B5CF6]" },
 };
 
-const trashItems = [
-  {
-    id: 1,
-    kind: "file",
-    name: "Data Structures Notes.pdf",
-    type: "PDF",
-    location: "Semester 4 Notes",
-    deletedOn: "2 hours ago",
-    size: "2.4 MB",
-  },
-  {
-    id: 2,
-    kind: "file",
-    name: "Operating System Notes.docx",
-    type: "DOCX",
-    location: "Operating System",
-    deletedOn: "Yesterday",
-    size: "1.8 MB",
-  },
-  {
-    id: 3,
-    kind: "file",
-    name: "DBMS Important Questions.pptx",
-    type: "PPTX",
-    location: "DBMS",
-    deletedOn: "2 days ago",
-    size: "3.2 MB",
-  },
-  {
-    id: 4,
-    kind: "file",
-    name: "Discrete Mathematics Formula.xlsx",
-    type: "XLSX",
-    location: "Mathematics",
-    deletedOn: "3 days ago",
-    size: "1.2 MB",
-  },
-  {
-    id: 5,
-    kind: "folder",
-    name: "Projects",
-    type: "Folder",
-    location: null,
-    deletedOn: "3 days ago",
-    size: null,
-  },
-  {
-    id: 6,
-    kind: "file",
-    name: "Web Development Resources.zip",
-    type: "ZIP",
-    location: "Resources",
-    deletedOn: "5 days ago",
-    size: "24.5 MB",
-  },
-  {
-    id: 7,
-    kind: "file",
-    name: "Aptitude Shortcuts.docx",
-    type: "DOCX",
-    location: "Aptitude",
-    deletedOn: "6 days ago",
-    size: "1.1 MB",
-  },
-];
 
-export default function TrashItemsTable() {
-  const [items, setItems] = useState(trashItems);
+
+export default function TrashItemsTable({ items, setItems }) {
 
   const [openMenuId, setOpenMenuId] = useState(null);
 
@@ -97,6 +33,8 @@ export default function TrashItemsTable() {
 
   const menuRef = useRef(null);
   const sortRef = useRef(null);
+
+
 
   // --------------------------------------------------
   // CLOSE MENUS WHEN CLICKING OUTSIDE
@@ -149,6 +87,8 @@ export default function TrashItemsTable() {
 
     setOpenMenuId(null);
   };
+
+
 
   // --------------------------------------------------
   // SORT

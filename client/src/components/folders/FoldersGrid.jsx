@@ -13,7 +13,7 @@ import {
   Trash2,
 } from "lucide-react";
 
-const folders = [
+const Initialfolders = [
   {
     name: "Semester 4 Notes",
     count: 18,
@@ -98,7 +98,8 @@ export default function FoldersGrid() {
     return localStorage.getItem(SORT_BY_KEY) || "name";
   });
 
-  const [openMenu, setOpenMenu] = useState(null);
+ const [folders, setFolders] = useState(Initialfolders);
+const [openMenu, setOpenMenu] = useState(null);
 
   const menuRef = useRef(null);
 
@@ -170,6 +171,14 @@ export default function FoldersGrid() {
         : folderName
     );
   };
+
+  const handleDelete = (folderName) => {
+  setFolders((prev) =>
+    prev.filter((folder) => folder.name !== folderName)
+  );
+
+  setOpenMenu(null);
+};
 
   return (
     <div className="w-full bg-[#1E1B4B]/60 border border-white/10 rounded-[20px] p-4 sm:p-6">
@@ -337,7 +346,22 @@ export default function FoldersGrid() {
       {viewMode === "list" && (
         <div className="space-y-2">
 
-          {sortedFolders.map((folder) => {
+          {sortedFolders.length === 0 ? (
+  <div className="flex flex-col items-center justify-center py-16 text-center">
+    <div className="flex items-center justify-center w-16 h-16 rounded-2xl bg-[#8B5CF6]/15 mb-4">
+      <Folder className="w-7 h-7 text-[#8B5CF6]" />
+    </div>
+
+    <h3 className="text-base font-semibold text-white">
+      No folders
+    </h3>
+
+    <p className="mt-1 text-sm text-[#94A3B8]">
+      Your folders will appear here.
+    </p>
+  </div>
+) : (
+  sortedFolders.map((folder) => {
             const isMenuOpen =
               openMenu === folder.name;
 
@@ -447,9 +471,7 @@ export default function FoldersGrid() {
 
                       <button
                         type="button"
-                        onClick={() =>
-                          setOpenMenu(null)
-                        }
+                        onClick={() => handleDelete(folder.name)}
                         className="flex items-center gap-2.5 w-full px-3.5 py-2 text-xs text-red-400 hover:bg-white/5"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
@@ -463,10 +485,15 @@ export default function FoldersGrid() {
 
               </div>
             );
-          })}
+            
+          })
+        )}
+        
 
         </div>
+        
       )}
+      
 
 
       {/* ==================================================
@@ -475,7 +502,23 @@ export default function FoldersGrid() {
       {viewMode === "grid" && (
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-5">
 
-          {sortedFolders.map((folder) => {
+          {sortedFolders.length === 0 ? (
+  <div className="col-span-full flex flex-col items-center justify-center py-16 text-center">
+    <div className="flex items-center justify-center w-16 h-16 rounded-2xl bg-[#8B5CF6]/15 mb-4">
+      <Folder className="w-7 h-7 text-[#8B5CF6]" />
+    </div>
+
+    <h3 className="text-base font-semibold text-white">
+      No folders
+    </h3>
+
+    <p className="mt-1 text-sm text-[#94A3B8]">
+      Your folders will appear here.
+    </p>
+  </div>
+) : (
+  sortedFolders.map((folder) => {
+
             const isMenuOpen =
               openMenu === folder.name;
 
@@ -539,9 +582,7 @@ export default function FoldersGrid() {
 
                       <button
                         type="button"
-                        onClick={() =>
-                          setOpenMenu(null)
-                        }
+                        onClick={() => handleDelete(folder.name)}
                         className="flex items-center gap-2.5 w-full px-3.5 py-2 text-xs text-red-400 hover:bg-white/5"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
@@ -597,10 +638,11 @@ export default function FoldersGrid() {
 
               </div>
             );
-          })}
+          }))}
 
         </div>
       )}
+      
 
     </div>
   );

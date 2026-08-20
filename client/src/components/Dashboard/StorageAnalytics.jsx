@@ -1,5 +1,5 @@
 import React from "react";
-
+import Stoarge from "../storage/Storage";
 export default function StorageAnalytics({ usedGB = 8.45, totalGB = 20 }) {
   const freeGB = +(totalGB - usedGB).toFixed(2);
   const percent = Math.round((usedGB / totalGB) * 100);
@@ -12,7 +12,7 @@ export default function StorageAnalytics({ usedGB = 8.45, totalGB = 20 }) {
     <div className="bg-[#1E1B4B]/60 border border-white/10 rounded-[20px] p-6">
       <div className="flex items-center justify-between mb-6">
         <h2 className="text-base font-semibold text-white">Storage Usage</h2>
-        <a href="#" className="text-sm font-medium text-[#8B5CF6] hover:text-[#c7b3f9] transition-colors">
+        <a href="/storage" className="text-sm font-medium text-[#8B5CF6] hover:text-[#c7b3f9] transition-colors">
           View details
         </a>
       </div>

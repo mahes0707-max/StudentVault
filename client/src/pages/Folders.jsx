@@ -9,12 +9,7 @@ export default function Folders() {
     <div className="min-h-screen bg-[#0F172A] lg:flex">
       <div className="flex-1 min-w-0">
         <main className="px-4 sm:px-6 lg:px-8 py-6 space-y-6 max-w-[1600px] mx-auto">
-          <PageHeader
-            title="Folders"
-            subtitle="Browse and manage all your folders in one place"
-            onUpload={() => {}}
-            onCreateFolder={() => {}}
-          />
+          <PageHeader />
 
           <FolderStatsCards />
           <StatsCards />

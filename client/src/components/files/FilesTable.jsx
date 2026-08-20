@@ -12,6 +12,7 @@ import {
   List,
   LayoutGrid,
   Clock,
+  FileText,
 } from "lucide-react";
 
 const fileTypeStyles = {
@@ -110,6 +111,10 @@ const SORT_BY_KEY = "studentvault-files-sort";
 export default function FilesTable({ viewMode, onViewChange }) {
   const [files, setFiles] = useState(initialFiles);
 
+  const [menuPosition, setMenuPosition] = useState({
+  top: 0,
+  left: 0,
+});
   /*
    * ---------------------------------------------
    * View mode
@@ -205,6 +210,70 @@ export default function FilesTable({ viewMode, onViewChange }) {
       ),
     );
   };
+
+  const handleDelete = (id) => {
+  setFiles((prev) => prev.filter((file) => file.id !== id));
+  setOpenMenuId(null);
+};
+
+
+const handleMenuClick = (event, fileId) => {
+  event.stopPropagation();
+
+  if (openMenuId === fileId) {
+    setOpenMenuId(null);
+    return;
+  }
+
+  const rect = event.currentTarget.getBoundingClientRect();
+
+  const menuWidth = 160;
+  const menuHeight = 280;
+  const gap = 8;
+  const screenPadding = 12;
+
+  // Right side screen-க்கு வெளியே போகாமல்
+  let left = rect.right - menuWidth;
+
+  if (left < screenPadding) {
+    left = screenPadding;
+  }
+
+  if (left + menuWidth > window.innerWidth - screenPadding) {
+    left = window.innerWidth - menuWidth - screenPadding;
+  }
+
+  // கீழே போதுமான space இருக்கிறதா?
+  const spaceBelow = window.innerHeight - rect.bottom;
+  const spaceAbove = rect.top;
+
+  let top;
+
+  if (spaceBelow >= menuHeight + gap) {
+    // Open below
+    top = rect.bottom + gap;
+  } else if (spaceAbove >= menuHeight + gap) {
+    // Open above
+    top = rect.top - menuHeight - gap;
+  } else {
+    // Screen ரொம்ப small என்றால் viewport உள்ளே fit பண்ணு
+    top = Math.max(
+      screenPadding,
+      Math.min(
+        rect.bottom + gap,
+        window.innerHeight - menuHeight - screenPadding
+      )
+    );
+  }
+
+  setMenuPosition({
+    top,
+    left,
+  });
+
+  setOpenMenuId(fileId);
+  setSortOpen(false);
+};
 
   /*
    * ---------------------------------------------
@@ -463,8 +532,24 @@ export default function FilesTable({ viewMode, onViewChange }) {
           LIST VIEW
       ================================================== */}
       {currentView === "list" && (
-        <div className="overflow-x-auto -mx-2">
-          <table className="w-full min-w-[760px] text-left">
+  <>
+    {files.length === 0 ? (
+      <div className="flex flex-col items-center justify-center py-16 text-center">
+        <div className="flex items-center justify-center w-16 h-16 rounded-2xl bg-[#8B5CF6]/15 mb-4">
+          <FileText className="w-7 h-7 text-[#8B5CF6]" />
+        </div>
+
+        <h3 className="text-base font-semibold text-white">
+          No files
+        </h3>
+
+        <p className="mt-1 text-sm text-[#94A3B8]">
+          Your uploaded files will appear here.
+        </p>
+      </div>
+    ) : (
+      <div className="overflow-x-auto overflow-y-visible -mx-2">
+        <table className="w-full min-w-[760px] text-left">
             <thead>
               <tr className="text-xs text-[#94A3B8] uppercase tracking-wide">
                 <th className="font-medium px-2 pb-3">Name</th>
@@ -477,7 +562,7 @@ export default function FilesTable({ viewMode, onViewChange }) {
 
                 <th className="font-medium px-2 pb-3">Shared</th>
 
-                <th className="font-medium px-2 pb-3 text-right">Actions</th>
+               <th className="font-medium px-2 pb-3 text-right w-[90px]"> Actions</th>
               </tr>
             </thead>
 
@@ -497,7 +582,7 @@ export default function FilesTable({ viewMode, onViewChange }) {
                     "
                   >
                     {/* NAME */}
-                    <td className="px-2 py-3.5">
+                    <td className="px-2 py-3.5 w-[90px]">
                       <div className="flex items-center gap-3">
                         <span
                           className={`
@@ -589,19 +674,13 @@ export default function FilesTable({ viewMode, onViewChange }) {
                     </td>
 
                     {/* ACTIONS */}
-                    <td className="px-2 py-3.5">
+                    <td className="px-2 py-3.5 w-[90px]">
                       <div className="flex items-center justify-end">
                         <div className="relative">
                           {/* THREE DOT */}
                           <button
-                            type="button"
-                            onClick={(event) => {
-                              event.stopPropagation();
-
-                              setOpenMenuId(isMenuOpen ? null : file.id);
-
-                              setSortOpen(false);
-                            }}
+                      type="button"
+                     onClick={(event) => handleMenuClick(event, file.id)}
                             aria-label="More actions"
                             aria-expanded={isMenuOpen}
                             className="
@@ -627,20 +706,22 @@ export default function FilesTable({ viewMode, onViewChange }) {
                           {/* ACTION MENU */}
                           {isMenuOpen && (
                             <div
-                              className="
-                                absolute
-                                right-0
-                                top-9
-                                w-40
-                                bg-[#1E1B4B]
-                                border
-                                border-white/10
-                                rounded-xl
-                                shadow-xl
-                                py-1.5
-                                z-50
-                              "
-                            >
+                            className="
+                              fixed
+                              w-40
+                              bg-[#1E1B4B]
+                              border
+                              border-white/10
+                              rounded-xl
+                              shadow-2xl
+                              py-1.5
+                              z-[100]
+                            "
+                            style={{
+                              top: `${menuPosition.top}px`,
+                              left: `${menuPosition.left}px`,
+                            }}
+                          >
                               {menuActions.map(
                                 ({ icon: ActionIcon, label }) => (
                                   <button
@@ -695,7 +776,7 @@ export default function FilesTable({ viewMode, onViewChange }) {
                               {/* DELETE */}
                               <button
                                 type="button"
-                                onClick={() => setOpenMenuId(null)}
+                                onClick={() => handleDelete(file.id)}
                                 className="
                                   flex
                                   items-center
@@ -723,13 +804,31 @@ export default function FilesTable({ viewMode, onViewChange }) {
           </table>
         </div>
       )}
+      </>
+      )}
 
       {/* ==================================================
           GRID VIEW
       ================================================== */}
       {currentView === "grid" && (
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-5">
-          {sortedFiles.map((file) => {
+  <>
+    {files.length === 0 ? (
+      <div className="flex flex-col items-center justify-center py-16 text-center col-span-full">
+        <div className="flex items-center justify-center w-16 h-16 rounded-2xl bg-[#8B5CF6]/15 mb-4">
+          <FileText className="w-7 h-7 text-[#8B5CF6]" />
+        </div>
+
+        <h3 className="text-base font-semibold text-white">
+          No files
+        </h3>
+
+        <p className="mt-1 text-sm text-[#94A3B8]">
+          Your uploaded files will appear here.
+        </p>
+      </div>
+    ) : (
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-5">
+        {sortedFiles.map((file) => {
             const style = fileTypeStyles[file.type];
 
             const isMenuOpen = openMenuId === file.id;
@@ -756,13 +855,7 @@ export default function FilesTable({ viewMode, onViewChange }) {
                 <div className="absolute top-4 right-4">
                   <button
                     type="button"
-                    onClick={(event) => {
-                      event.stopPropagation();
-
-                      setOpenMenuId(isMenuOpen ? null : file.id);
-
-                      setSortOpen(false);
-                    }}
+                    onClick={(event) => handleMenuClick(event, file.id)}
                     aria-label={`More actions for ${file.name}`}
                     aria-expanded={isMenuOpen}
                     className="
@@ -783,21 +876,20 @@ export default function FilesTable({ viewMode, onViewChange }) {
 
                   {/* GRID ACTION MENU */}
                   {isMenuOpen && (
-                    <div
-                      className="
-                        absolute
-                        right-0
-                        top-8
-                        w-40
-                        bg-[#1E1B4B]
-                        border
-                        border-white/10
-                        rounded-xl
-                        shadow-xl
-                        py-1.5
-                        z-50
-                      "
-                    >
+                        <div
+                          className="
+                            absolute
+                            right-0
+                            bottom-9
+                            w-40
+                            bg-[#1E1B4B]
+                            border border-white/10
+                            rounded-xl
+                            shadow-2xl
+                            py-1.5
+                            z-[100]
+                          "
+                        >
                       {menuActions.map(({ icon: ActionIcon, label }) => (
                         <button
                           type="button"
@@ -850,7 +942,7 @@ export default function FilesTable({ viewMode, onViewChange }) {
                       {/* DELETE */}
                       <button
                         type="button"
-                        onClick={() => setOpenMenuId(null)}
+                        onClick={() => handleDelete(file.id)}
                         className="
                           flex
                           items-center
@@ -965,6 +1057,8 @@ export default function FilesTable({ viewMode, onViewChange }) {
             );
           })}
         </div>
+      )}
+      </>
       )}
     </div>
   );

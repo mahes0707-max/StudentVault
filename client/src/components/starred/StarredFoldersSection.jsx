@@ -69,13 +69,7 @@ export default function StarredFoldersSection() {
           Starred Folders
         </h2>
 
-        <a
-          href="#"
-          onClick={(e) => e.preventDefault()}
-          className="text-sm font-medium text-[#8B5CF6] hover:text-[#c7b3f9] transition-colors"
-        >
-          View all
-        </a>
+        
       </div>
 
       {/* Folders */}
