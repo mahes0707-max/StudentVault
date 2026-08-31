@@ -5,6 +5,7 @@ import NewFileMenu from "./NewFileMenu";
 export default function PageHeader({
   onUpload = () => {},
   onCreateFolder = () => {},
+  onCreateSuccess = () => {},
 }) {
   return (
     <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
@@ -25,9 +26,10 @@ export default function PageHeader({
         
         {/* New File dropdown */}
         <NewFileMenu
-          onUploadClick={onUpload}
-          onCreateFolderClick={onCreateFolder}
-        />
+            onUploadClick={onUpload}
+            onCreateFolderClick={onCreateFolder}
+            onCreateSuccess={onCreateSuccess}
+          />
 
         
 

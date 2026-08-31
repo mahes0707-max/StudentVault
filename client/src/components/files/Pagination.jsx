@@ -16,12 +16,18 @@ export default function Pagination({
     : [1, 2, 3, "...", totalPages];
 
   return (
-    <div className="flex flex-col sm:flex-row items-center justify-between gap-4 px-1">
+    <div
+  className="relative flex flex-col sm:flex-row items-center justify-between gap-4 px-1 group"
+  title="Pagination — Coming Soon"
+>
       <p className="text-sm text-[#94A3B8]">
         Showing {start} to {end} of {totalItems} files
       </p>
 
-      <nav className="flex items-center gap-1.5" aria-label="Pagination">
+      <nav
+  className="flex items-center gap-1.5 opacity-60"
+  aria-label="Pagination coming soon"
+>
         <button
           disabled={currentPage === 1}
           aria-label="Previous page"

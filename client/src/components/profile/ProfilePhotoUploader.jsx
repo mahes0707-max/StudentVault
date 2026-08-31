@@ -36,17 +36,7 @@ export default function ProfilePhotoUploader({
 
     setError("");
 
-    const reader = new FileReader();
-
-    reader.onload = () => {
-      onPhotoChange(reader.result);
-    };
-
-    reader.onerror = () => {
-      setError("Couldn't read that file. Please try again.");
-    };
-
-    reader.readAsDataURL(file);
+    onPhotoChange(file);
   };
 
   return (

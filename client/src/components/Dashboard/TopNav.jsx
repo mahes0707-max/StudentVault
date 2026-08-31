@@ -75,6 +75,11 @@ export default function TopNav({ onMenuClick = () => {} }) {
   const profileRef = useRef(null);
   const notificationRef = useRef(null);
 
+  const [user, setUser] = useState(() => {
+  const storedUser = localStorage.getItem("user");
+  return storedUser ? JSON.parse(storedUser) : null;
+  });
+
   // ---------------------------------------------
   // Close menus when clicking outside
   // ---------------------------------------------
@@ -119,6 +124,23 @@ export default function TopNav({ onMenuClick = () => {} }) {
       document.removeEventListener("keydown", handleKeyDown);
     };
   }, []);
+
+
+  useEffect(() => {
+  const handleProfileUpdate = () => {
+    const storedUser = localStorage.getItem("user");
+
+    if (storedUser) {
+      setUser(JSON.parse(storedUser));
+    }
+  };
+
+  window.addEventListener("profileUpdated", handleProfileUpdate);
+
+  return () => {
+    window.removeEventListener("profileUpdated", handleProfileUpdate);
+  };
+}, []);
 
   return (
     <header className="sticky top-0 z-30 bg-[#0F172A]/90 backdrop-blur border-b border-white/5 px-4 sm:px-6 lg:px-8 py-4">
@@ -362,9 +384,17 @@ export default function TopNav({ onMenuClick = () => {} }) {
               aria-label="Open profile menu"
               className="flex items-center gap-2 pl-1 pr-2 py-1 rounded-full bg-white/5 hover:bg-white/10 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#8B5CF6]"
             >
-              <span className="flex items-center justify-center w-8 h-8 rounded-full bg-[#8B5CF6]/20 text-[#c7b3f9] text-xs font-semibold">
-                MM
-              </span>
+              <span className="flex items-center justify-center w-8 h-8 rounded-full bg-[#8B5CF6]/20 text-[#c7b3f9] text-xs font-semibold overflow-hidden">
+                  {user?.profileImage ? (
+                    <img
+                      src={user.profileImage}
+                      alt="Profile"
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    "MM"
+                  )}
+                </span>
 
               <ChevronDown className="w-4 h-4 text-[#94A3B8]" />
             </button>

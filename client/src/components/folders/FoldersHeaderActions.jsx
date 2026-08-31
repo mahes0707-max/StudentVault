@@ -1,36 +1,61 @@
 import React, { useRef, useState } from "react";
 import { FolderPlus, UploadCloud, Check } from "lucide-react";
 
+import {
+  createFolder,
+  uploadFolder,
+} from "../../services/folderService";
+
 export default function FoldersHeaderActions() {
   const folderInputRef = useRef(null);
 
   const [message, setMessage] = useState("");
   const [isCreating, setIsCreating] = useState(false);
-
+  const [isUploading, setIsUploading] = useState(false);
   // ----------------------------------------
   // NEW FOLDER
   // ----------------------------------------
-  const handleCreateFolder = () => {
-    const folderName = window.prompt("Enter folder name:");
+  const handleCreateFolder = async () => {
+  const folderName = window.prompt("Enter folder name:");
 
-    if (!folderName || !folderName.trim()) {
-      return;
-    }
+  if (!folderName || !folderName.trim()) {
+    return;
+  }
 
+  try {
     setIsCreating(true);
     setMessage("");
 
-    // Frontend-only temporary operation
+    await createFolder(folderName.trim());
+
+    // Folders page refresh ஆக
+    window.dispatchEvent(
+      new Event("foldersUpdated")
+    );
+
+    setMessage(
+      `"${folderName.trim()}" created successfully`
+    );
+
     setTimeout(() => {
-      setIsCreating(false);
-      setMessage(`"${folderName.trim()}" created successfully`);
+      setMessage("");
+    }, 2000);
 
-      setTimeout(() => {
-        setMessage("");
-      }, 2000);
-    }, 600);
-  };
+  } catch (error) {
+    console.error(
+      "Failed to create folder:",
+      error.response?.data || error.message
+    );
 
+    setMessage(
+      error.response?.data?.message ||
+      "Failed to create folder"
+    );
+
+  } finally {
+    setIsCreating(false);
+  }
+};
   // ----------------------------------------
   // UPLOAD FOLDER
   // ----------------------------------------
@@ -38,37 +63,63 @@ export default function FoldersHeaderActions() {
     folderInputRef.current?.click();
   };
 
-  const handleFolderSelected = (event) => {
-    const files = event.target.files;
+  const handleFolderSelected = async (event) => {
+  const files = event.target.files;
 
-    if (!files || files.length === 0) {
-      return;
-    }
+  if (!files || files.length === 0) {
+    return;
+  }
 
-    // Browser selected folder name
-    const firstFile = files[0];
+  const firstFile = files[0];
 
-    const relativePath =
-      firstFile.webkitRelativePath || firstFile.name;
+  const relativePath =
+    firstFile.webkitRelativePath ||
+    firstFile.name;
 
-    const folderName = relativePath.includes("/")
-      ? relativePath.split("/")[0]
-      : "Selected Folder";
+  const folderName = relativePath.includes("/")
+    ? relativePath.split("/")[0]
+    : "Selected Folder";
 
-    // Reset input so same folder can be selected again
+  try {
+    setIsUploading(true);
+    setMessage(
+      `Uploading "${folderName}"...`
+    );
+
+   await uploadFolder(
+  folderName,
+  files
+);
+
+setMessage(
+  `"${folderName}" uploaded successfully`
+);
+
+window.dispatchEvent(
+  new Event("foldersUpdated")
+);
+
+  } catch (error) {
+    console.error(
+      "Upload folder error:",
+      error
+    );
+
+    setMessage(
+      error.response?.data?.message ||
+      `"${folderName}" upload failed`
+    );
+
+  } finally {
+    setIsUploading(false)
+    // Same folder again select பண்ண முடியும்
     event.target.value = "";
 
-    setMessage(`Uploading "${folderName}"...`);
-
-    // Frontend-only temporary upload
     setTimeout(() => {
-      setMessage(`"${folderName}" uploaded successfully`);
-
-      setTimeout(() => {
-        setMessage("");
-      }, 2000);
-    }, 800);
-  };
+      setMessage("");
+    }, 2000);
+  }
+};
 
   return (
     <div className="relative flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
@@ -113,30 +164,40 @@ export default function FoldersHeaderActions() {
         New Folder
       </button>
 
+
+
       {/* UPLOAD FOLDER */}
-      <button
-        type="button"
-        onClick={handleUploadFolder}
-        className="
-          inline-flex
-          items-center
-          justify-center
-          gap-2
-          bg-[#8B5CF6]
-          hover:bg-[#7c4fe0]
-          active:bg-[#6d42d6]
-          text-white
-          font-semibold
-          px-5
-          py-2.5
-          rounded-xl
-          transition-all
-          duration-200
-        "
-      >
-        <UploadCloud className="w-4 h-4" />
-        Upload Folders
-      </button>
+  <button
+  type="button"
+  onClick={handleUploadFolder}
+  disabled={isUploading}
+  className="
+    inline-flex
+    items-center
+    justify-center
+    gap-2
+    bg-[#8B5CF6]
+    hover:bg-[#7c4fe0]
+    active:bg-[#6d42d6]
+    text-white
+    font-semibold
+    px-5
+    py-2.5
+    rounded-xl
+    transition-all
+    duration-200
+    disabled:opacity-60
+    disabled:cursor-wait
+  "
+>
+  <UploadCloud className="w-4 h-4" />
+
+  {isUploading
+    ? "Uploading..."
+    : "Upload Folders"}
+</button>
+
+
 
       {/* TEMPORARY SUCCESS MESSAGE */}
       {message && (

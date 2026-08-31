@@ -19,7 +19,8 @@ import Settings from "../pages/Settings";
 import Logout from "../pages/auth/Logout";
 import Storage from "../components/storage/Storage";
 import RecentActivityFullView from "../components/RecentActivity/RecentActivityFullView";
-
+import OAuthSuccess from "../pages/auth/OAuthSuccess";
+import FolderDetails from "../pages/FolderDetails";
 
 export default function AppRoutes() {
   return (
@@ -37,6 +38,8 @@ export default function AppRoutes() {
         <Route path="/logout" element={<Logout />} />
       </Route>
 
+      <Route path="/oauth-success" element={<OAuthSuccess />} />
+
       <Route path="/dashboard" element={<DashboardLayout />}>
 
       <Route index element={<Dashboard />} />
@@ -48,9 +51,14 @@ export default function AppRoutes() {
       <Route path="profile" element={<Profile />} />
       <Route path="settings" element={<Settings />} />
       <Route path="recent-activity" element={<RecentActivityFullView />} />
+      <Route path="folders/:folderId" element={<FolderDetails />} />
       
     </Route> 
       <Route path="/storage" element={<Storage />} />
+      <Route
+        path="/folders/:folderId"
+        element={<FolderDetails />}
+      />
       
       {/* 404 */}
       <Route path="*" element={<NotFound />} />

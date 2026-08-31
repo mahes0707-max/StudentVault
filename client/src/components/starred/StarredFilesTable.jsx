@@ -1,5 +1,13 @@
 import React, { useEffect, useRef, useState } from "react";
 import {
+  getStarredFiles,
+  toggleStarFile,
+  deleteFile,
+  downloadFile,
+  viewFile,
+} from "../../services/fileService";
+
+import {
   Star,
   Eye,
   Download,
@@ -37,49 +45,14 @@ const fileTypeStyles = {
   },
 };
 
-const starredFiles = [
-  {
-    id: 1,
-    name: "Data Structures Notes.pdf",
-    type: "PDF",
-    size: "2.4 MB",
-    starredOn: "2 hours ago",
-  },
-  {
-    id: 2,
-    name: "Operating System Notes.docx",
-    type: "DOCX",
-    size: "1.8 MB",
-    starredOn: "Yesterday",
-  },
-  {
-    id: 3,
-    name: "DBMS Important Questions.pptx",
-    type: "PPTX",
-    size: "3.2 MB",
-    starredOn: "2 days ago",
-  },
-  {
-    id: 4,
-    name: "Discrete Mathematics Formula.xlsx",
-    type: "XLSX",
-    size: "1.2 MB",
-    starredOn: "3 days ago",
-  },
-  {
-    id: 5,
-    name: "Web Development Resources.zip",
-    type: "ZIP",
-    size: "24.5 MB",
-    starredOn: "5 days ago",
-  },
-];
+
 
 const VIEW_MODE_KEY = "studentvault-starred-view";
 const SORT_BY_KEY = "studentvault-starred-sort";
 
 export default function StarredFilesTable() {
-  const [files, setFiles] = useState(starredFiles);
+  const [files, setFiles] = useState([]);
+const [loading, setLoading] = useState(true);
 
   /* -----------------------------
      VIEW MODE
@@ -143,64 +116,243 @@ export default function StarredFilesTable() {
     };
   }, []);
 
-  /* -----------------------------
-     Remove from starred
-  ----------------------------- */
-  const removeFromStarred = (id) => {
-    setFiles((prev) => prev.filter((file) => file.id !== id));
 
-    setOpenMenuId(null);
-  };
+  // ==========================================
+// DELETE FILE
+// ==========================================
+const handleDeleteFile = async (file) => {
+  try {
+    const fileId = file.id || file._id;
 
-  const renameFile = (id) => {
-    const file = files.find((file) => file.id === id);
+    await deleteFile(fileId);
 
-    if (!file) return;
-
-    const newName = window.prompt("Enter new file name:", file.name);
-
-    if (!newName || !newName.trim()) {
-      setOpenMenuId(null);
-      return;
-    }
-
-    setFiles((prev) =>
-      prev.map((item) =>
-        item.id === id
-          ? {
-              ...item,
-              name: newName.trim(),
-            }
-          : item,
-      ),
+    // UI-la immediately remove
+    setFiles((prevFiles) =>
+      prevFiles.filter(
+        (item) =>
+          (item.id || item._id) !== fileId
+      )
     );
 
     setOpenMenuId(null);
-  };
 
-  /* -----------------------------
-     Delete
-  ----------------------------- */
-  const deleteFile = (id) => {
-    setFiles((prev) => prev.filter((file) => file.id !== id));
+  } catch (error) {
+    console.error(
+      "Failed to delete file:",
+      error.response?.data || error.message
+    );
+  }
+};
+
+
+// ==========================================
+// VIEW FILE
+// ==========================================
+const handleViewFile = async (id) => {
+  try {
+    const blob = await viewFile(id);
+
+    const fileUrl = URL.createObjectURL(blob);
+
+    window.open(
+      fileUrl,
+      "_blank",
+      "noopener,noreferrer"
+    );
+
+    setTimeout(() => {
+      URL.revokeObjectURL(fileUrl);
+    }, 60000);
 
     setOpenMenuId(null);
-  };
+
+  } catch (error) {
+    console.error(
+      "Failed to view file:",
+      error.response?.data || error.message
+    );
+  }
+};
+
+// ==========================================
+// DOWNLOAD FILE
+// ==========================================
+const handleDownloadFile = async (file) => {
+  try {
+    const blob = await downloadFile(file._id);
+
+    const url = URL.createObjectURL(blob);
+
+    const link = document.createElement("a");
+
+    link.href = url;
+    link.download = file.name;
+
+    document.body.appendChild(link);
+
+    link.click();
+
+    link.remove();
+
+    URL.revokeObjectURL(url);
+
+    setOpenMenuId(null);
+
+  } catch (error) {
+    console.error(
+      "Failed to download file:",
+      error.response?.data || error.message
+    );
+  }
+};
+
+
+  // ==========================================
+// GET REAL STARRED FILES
+// ==========================================
+const fetchStarredFiles = async () => {
+  try {
+    setLoading(true);
+
+    const data = await getStarredFiles();
+
+    setFiles(data.files || []);
+
+  } catch (error) {
+    console.error(
+      "Failed to fetch starred files:",
+      error.response?.data || error.message
+    );
+
+  } finally {
+    setLoading(false);
+  }
+};
+
+
+useEffect(() => {
+  fetchStarredFiles();
+}, []);
+
+
+// ==========================================
+// GET FILE TYPE FROM FILE NAME
+// ==========================================
+const getFileType = (file) => {
+  if (!file?.name) return "FILE";
+
+  const extension = file.name
+    .split(".")
+    .pop()
+    ?.toUpperCase();
+
+  return extension || "FILE";
+};
+
+
+// ==========================================
+// FORMAT FILE SIZE
+// ==========================================
+const formatFileSize = (bytes = 0) => {
+  if (!bytes) return "0 Bytes";
+
+  const units = ["Bytes", "KB", "MB", "GB"];
+
+  const index = Math.floor(
+    Math.log(bytes) / Math.log(1024)
+  );
+
+  return `${(
+    bytes / Math.pow(1024, index)
+  ).toFixed(index === 0 ? 0 : 1)} ${units[index]}`;
+};
+
+
+// ==========================================
+// FORMAT STARRED DATE
+// ==========================================
+const formatStarredDate = (date) => {
+  if (!date) return "";
+
+  const now = new Date();
+  const fileDate = new Date(date);
+
+  const diff = now - fileDate;
+
+  const minutes = Math.floor(
+    diff / (1000 * 60)
+  );
+
+  const hours = Math.floor(
+    diff / (1000 * 60 * 60)
+  );
+
+  const days = Math.floor(
+    diff / (1000 * 60 * 60 * 24)
+  );
+
+  if (minutes < 1) {
+    return "Just now";
+  }
+
+  if (minutes < 60) {
+    return `${minutes} minutes ago`;
+  }
+
+  if (hours < 24) {
+    return `${hours} hours ago`;
+  }
+
+  if (days === 1) {
+    return "Yesterday";
+  }
+
+  return `${days} days ago`;
+};
+
+
+
+  // ==========================================
+// REMOVE FROM STARRED
+// ==========================================
+const removeFromStarred = async (id) => {
+  try {
+    await toggleStarFile(id);
+
+    setFiles((prev) =>
+      prev.filter((file) => file._id !== id)
+    );
+
+    setOpenMenuId(null);
+
+  } catch (error) {
+    console.error(
+      "Failed to remove from starred:",
+      error.response?.data || error.message
+    );
+  }
+};
 
   /* -----------------------------
      Sorting
   ----------------------------- */
   const sortedFiles = [...files].sort((a, b) => {
-    if (sortBy === "name") {
-      return a.name.localeCompare(b.name);
-    }
+  if (sortBy === "name") {
+    return a.name.localeCompare(b.name);
+  }
 
-    if (sortBy === "date") {
-      return a.id - b.id;
-    }
+  if (sortBy === "date") {
+    return (
+      new Date(b.updatedAt) -
+      new Date(a.updatedAt)
+    );
+  }
 
-    return 0;
-  });
+  return 0;
+});
+
+
+
 
   return (
     <div
@@ -614,13 +766,19 @@ export default function StarredFilesTable() {
               "
             >
               {sortedFiles.map((file) => {
-                const style = fileTypeStyles[file.type];
+                const fileType = getFileType(file);
 
-                const isMenuOpen = openMenuId === file.id;
+                const style =
+                  fileTypeStyles[fileType] || {
+                    label: fileType,
+                    bg: "bg-slate-500",
+                  };
+
+                const isMenuOpen = openMenuId === file._id;
 
                 return (
                   <tr
-                    key={file.id}
+                    key={file._id}
                     className="
                         group
                         hover:bg-white/[0.03]
@@ -702,7 +860,7 @@ export default function StarredFilesTable() {
                         text-[#94A3B8]
                       "
                     >
-                      {file.type}
+                      {getFileType(file)}
                     </td>
 
                     {/* SIZE */}
@@ -714,7 +872,7 @@ export default function StarredFilesTable() {
                         text-[#94A3B8]
                       "
                     >
-                      {file.size}
+                      {formatFileSize(file.fileSize)}
                     </td>
 
                     {/* STARRED */}
@@ -726,7 +884,7 @@ export default function StarredFilesTable() {
                         text-[#94A3B8]
                       "
                     >
-                      {file.starredOn}
+                      {formatStarredDate(file.updatedAt)}
                     </td>
 
                     {/* ACTIONS */}
@@ -747,6 +905,9 @@ export default function StarredFilesTable() {
                         {/* PREVIEW */}
                         <button
                           type="button"
+                          onClick={() =>
+                          handleViewFile(file._id)
+                        }
                           aria-label={`Preview ${file.name}`}
                           className="
                               flex
@@ -767,6 +928,9 @@ export default function StarredFilesTable() {
                         {/* DOWNLOAD */}
                         <button
                           type="button"
+                          onClick={() =>
+                          handleDownloadFile(file)
+                        }
                           aria-label={`Download ${file.name}`}
                           className="
                               flex
@@ -803,7 +967,7 @@ export default function StarredFilesTable() {
                                 left: rect.right - 176,
                               });
 
-                              setOpenMenuId(file.id);
+                              setOpenMenuId(file._id);
                               setSortOpen(false);
                             }}
                             aria-label="More actions"
@@ -843,47 +1007,13 @@ export default function StarredFilesTable() {
                                       left: `${menuPosition.left}px`,
                                     }}
                                   >
-                              <button
-                                type="button"
-                                onClick={() => renameFile(file.id)}
-                                className="
-                                    flex
-                                    items-center
-                                    gap-2.5
-                                    w-full
-                                    px-3.5
-                                    py-2
-                                    text-sm
-                                    text-white
-                                    hover:bg-white/5
-                                  "
-                              >
-                                <Edit3 className="w-4 h-4" />
-                                Rename
-                              </button>
+                             
+
+                              
 
                               <button
                                 type="button"
-                                onClick={() => setOpenMenuId(null)}
-                                className="
-                                    flex
-                                    items-center
-                                    gap-2.5
-                                    w-full
-                                    px-3.5
-                                    py-2
-                                    text-sm
-                                    text-white
-                                    hover:bg-white/5
-                                  "
-                              >
-                                <Share2 className="w-4 h-4" />
-                                Share
-                              </button>
-
-                              <button
-                                type="button"
-                                onClick={() => removeFromStarred(file.id)}
+                                onClick={() => removeFromStarred(file._id)}
                                 className="
                                     flex
                                     items-center
@@ -910,7 +1040,7 @@ export default function StarredFilesTable() {
 
                               <button
                                 type="button"
-                                onClick={() => deleteFile(file.id)}
+                                onClick={() => handleDeleteFile(file)}
                                 className="
                                     flex
                                     items-center
@@ -953,13 +1083,19 @@ export default function StarredFilesTable() {
           "
         >
           {sortedFiles.map((file) => {
-            const style = fileTypeStyles[file.type];
+            const fileType = getFileType(file);
 
-            const isMenuOpen = openMenuId === file.id;
+            const style =
+              fileTypeStyles[fileType] || {
+                label: fileType,
+                bg: "bg-slate-500",
+              };
+
+            const isMenuOpen = openMenuId === file._id;
 
             return (
               <div
-                key={file.id}
+                key={file._id}
                 className="
                     group
                     relative
@@ -988,7 +1124,7 @@ export default function StarredFilesTable() {
                     onClick={(event) => {
                       event.stopPropagation();
 
-                      setOpenMenuId(isMenuOpen ? null : file.id);
+                      setOpenMenuId(isMenuOpen ? null : file._id);
 
                       setSortOpen(false);
                     }}
@@ -1026,47 +1162,13 @@ export default function StarredFilesTable() {
                         z-50
                       "
                     >
-                      <button
-                        type="button"
-                        onClick={() => renameFile(file.id)}
-                        className="
-                            flex
-                            items-center
-                            gap-2.5
-                            w-full
-                            px-3.5
-                            py-2
-                            text-xs
-                            text-white
-                            hover:bg-white/5
-                          "
-                      >
-                        <Edit3 className="w-3.5 h-3.5" />
-                        Rename
-                      </button>
+                     
+
+                      
 
                       <button
                         type="button"
-                        onClick={() => setOpenMenuId(null)}
-                        className="
-                            flex
-                            items-center
-                            gap-2.5
-                            w-full
-                            px-3.5
-                            py-2
-                            text-xs
-                            text-white
-                            hover:bg-white/5
-                          "
-                      >
-                        <Share2 className="w-3.5 h-3.5" />
-                        Share
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => removeFromStarred(file.id)}
+                        onClick={() => removeFromStarred(file._id)}
                         className="
                             flex
                             items-center
@@ -1093,7 +1195,7 @@ export default function StarredFilesTable() {
 
                       <button
                         type="button"
-                        onClick={() => deleteFile(file.id)}
+                        onClick={() => handleDeleteFile(file)}
                         className="
                             flex
                             items-center
@@ -1193,7 +1295,7 @@ export default function StarredFilesTable() {
                     mb-2
                   "
                 >
-                  {file.type} • {file.size}
+                  {getFileType(file)} • {formatFileSize(file.fileSize)}
                 </p>
 
                 {/* DATE */}
@@ -1213,7 +1315,7 @@ export default function StarredFilesTable() {
                       shrink-0"
                   />
 
-                  <span className="truncate">Starred {file.starredOn}</span>
+                  <span className="truncate">Starred {formatStarredDate(file.updatedAt)}</span>
                 </p>
 
                 {/* QUICK ACTIONS */}
@@ -1230,6 +1332,9 @@ export default function StarredFilesTable() {
                 >
                   <button
                     type="button"
+                    onClick={() =>
+                      handleViewFile(file._id)
+                    }
                     aria-label={`Preview ${file.name}`}
                     className="
                         flex
@@ -1250,6 +1355,9 @@ export default function StarredFilesTable() {
 
                   <button
                     type="button"
+                    onClick={() =>
+                    handleDownloadFile(file)
+                  }
                     aria-label={`Download ${file.name}`}
                     className="
                         flex

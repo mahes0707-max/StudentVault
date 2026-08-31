@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useRef, useState} from "react";
 import {
   Folder,
   Star,
@@ -12,74 +12,19 @@ import {
   Edit3,
   Trash2,
 } from "lucide-react";
+import axios from "axios";
+import { useNavigate } from "react-router-dom";
+import { toggleStarFolder } from "../../services/folderService";
 
-const Initialfolders = [
-  {
-    name: "Semester 4 Notes",
-    count: 18,
-    updated: "2 hours ago",
-    badge: "star",
-  },
-  {
-    name: "Data Structures",
-    count: 12,
-    updated: "yesterday",
-    badge: null,
-  },
-  {
-    name: "Projects",
-    count: 6,
-    updated: "2 days ago",
-    badge: "share",
-  },
-  {
-    name: "Placements",
-    count: 8,
-    updated: "3 days ago",
-    badge: "star",
-  },
-  {
-    name: "Resources",
-    count: 10,
-    updated: "5 days ago",
-    badge: null,
-  },
-  {
-    name: "Operating System",
-    count: 14,
-    updated: "1 week ago",
-    badge: "share",
-  },
-  {
-    name: "DBMS",
-    count: 9,
-    updated: "1 week ago",
-    badge: "star",
-  },
-  {
-    name: "Aptitude",
-    count: 7,
-    updated: "1 week ago",
-    badge: null,
-  },
-  {
-    name: "Web Development",
-    count: 11,
-    updated: "2 weeks ago",
-    badge: "share",
-  },
-  {
-    name: "Others",
-    count: 5,
-    updated: "2 weeks ago",
-    badge: null,
-  },
-];
+
+const API_URL = "http://localhost:5000/api/folders";
 
 const VIEW_MODE_KEY = "studentvault-folders-view";
 const SORT_BY_KEY = "studentvault-folders-sort";
 
 export default function FoldersGrid() {
+
+  const navigate = useNavigate();
   // --------------------------------------------------
   // View mode
   // Default = LIST
@@ -98,8 +43,13 @@ export default function FoldersGrid() {
     return localStorage.getItem(SORT_BY_KEY) || "name";
   });
 
- const [folders, setFolders] = useState(Initialfolders);
-const [openMenu, setOpenMenu] = useState(null);
+ const [folders, setFolders] = useState([]);
+  const [openMenu, setOpenMenu] = useState(null);
+  const [loading, setLoading] = useState(true);
+
+  const [renameFolderData, setRenameFolderData] = useState(null);
+const [renameValue, setRenameValue] = useState("");
+const [renameLoading, setRenameLoading] = useState(false);
 
   const menuRef = useRef(null);
 
@@ -147,38 +97,240 @@ const [openMenu, setOpenMenu] = useState(null);
   // Sort folders
   // --------------------------------------------------
   const sortedFolders = [...folders].sort((a, b) => {
-    if (sortBy === "name") {
-      return a.name.localeCompare(b.name);
-    }
+      if (sortBy === "name") {
+        return a.name.localeCompare(b.name);
+      }
 
-    // Current dummy data is already arranged
-    // from newest -> oldest.
-    // Backend date sorting will replace this later.
-    if (sortBy === "date") {
-      return folders.indexOf(a) - folders.indexOf(b);
-    }
+      if (sortBy === "date") {
+        return (
+          new Date(b.updatedAt) -
+          new Date(a.updatedAt)
+        );
+      }
 
-    return 0;
-  });
+      return 0;
+    });
 
   // --------------------------------------------------
   // Folder menu
   // --------------------------------------------------
-  const handleFolderMenu = (folderName) => {
+ const handleFolderMenu = (folderId) => {
     setOpenMenu(
-      openMenu === folderName
+      openMenu === folderId
         ? null
-        : folderName
+        : folderId
     );
   };
 
-  const handleDelete = (folderName) => {
-  setFolders((prev) =>
-    prev.filter((folder) => folder.name !== folderName)
-  );
-
+  const handleRename = (folder) => {
+  setRenameFolderData(folder);
+  setRenameValue(folder.name);
   setOpenMenu(null);
 };
+
+
+const handleRenameSave = async () => {
+  if (!renameFolderData || !renameValue.trim()) {
+    return;
+  }
+
+  try {
+    setRenameLoading(true);
+
+    const response = await axios.put(
+      `${API_URL}/${renameFolderData.id}`,
+      {
+        name: renameValue.trim(),
+      },
+      {
+        headers: {
+          Authorization: `Bearer ${localStorage.getItem("token")}`,
+        },
+      }
+    );
+
+    const updatedFolder = response.data.folder;
+
+    setFolders((prev) =>
+      prev.map((folder) =>
+        folder.id === renameFolderData.id
+          ? {
+              ...folder,
+              name: updatedFolder.name,
+              updatedAt: updatedFolder.updatedAt,
+              updated: new Date(
+                updatedFolder.updatedAt
+              ).toLocaleDateString(),
+            }
+          : folder
+      )
+    );
+
+    setRenameFolderData(null);
+    setRenameValue("");
+
+  } catch (error) {
+    console.error(
+      "Rename folder error:",
+      error.response?.data || error.message
+    );
+
+    alert(
+      error.response?.data?.message ||
+      "Failed to rename folder"
+    );
+
+  } finally {
+    setRenameLoading(false);
+  }
+};
+
+
+const handleToggleStar = async (folderId) => {
+  try {
+    await toggleStarFolder(folderId);
+
+    // UI immediately update
+    setFolders((prevFolders) =>
+      prevFolders.map((folder) =>
+        folder._id === folderId
+          ? {
+              ...folder,
+              isStarred: !folder.isStarred,
+            }
+          : folder
+      )
+    );
+
+    // Other sections refresh
+    window.dispatchEvent(
+      new Event("foldersUpdated")
+    );
+
+  } catch (error) {
+    console.error(
+      "Failed to update folder star:",
+      error.response?.data || error.message
+    );
+  }
+};
+
+
+
+
+
+
+  const handleDelete = async (folderId) => {
+  try {
+    await axios.delete(
+      `${API_URL}/${folderId}`,
+      {
+        headers: {
+          Authorization: `Bearer ${localStorage.getItem("token")}`,
+        },
+      }
+    );
+
+    setFolders((prev) =>
+      prev.filter(
+        (folder) => folder.id !== folderId
+      )
+    );
+
+  } catch (error) {
+    console.error(
+      "Failed to delete folder:",
+      error.response?.data || error.message
+    );
+  } finally {
+    setOpenMenu(null);
+  }
+};
+
+
+
+
+
+
+
+const fetchFolders = async () => {
+  try {
+    setLoading(true);
+
+    const token = localStorage.getItem("token");
+
+    console.log("Fetching folders...");
+    console.log("Token:", token);
+
+    const response = await axios.get(
+      "http://localhost:5000/api/folders",
+      {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      }
+    );
+
+    console.log("Folders API response:", response.data);
+
+    const formattedFolders = (response.data.folders || []).map(
+  (folder) => ({
+    id: folder._id,
+    name: folder.name,
+    count: folder.fileCount || 0,
+
+    isStarred: folder.isStarred,
+
+    createdAt: folder.createdAt,
+    updatedAt: folder.updatedAt,
+
+    updated: folder.updatedAt
+      ? new Date(folder.updatedAt).toLocaleDateString()
+      : "Recently",
+
+    badge: null,
+  })
+);
+
+    console.log("Formatted folders:", formattedFolders);
+
+    setFolders(formattedFolders);
+
+  } catch (error) {
+    console.error(
+      "Failed to fetch folders:",
+      error.response?.data || error.message
+    );
+
+  } finally {
+    setLoading(false);
+  }
+};
+
+useEffect(() => {
+  fetchFolders();
+}, []);
+
+useEffect(() => {
+  const handleFoldersUpdated = () => {
+    fetchFolders();
+  };
+
+  window.addEventListener(
+    "foldersUpdated",
+    handleFoldersUpdated
+  );
+
+  return () => {
+    window.removeEventListener(
+      "foldersUpdated",
+      handleFoldersUpdated
+    );
+  };
+}, []);
+
+
+
 
   return (
     <div className="w-full bg-[#1E1B4B]/60 border border-white/10 rounded-[20px] p-4 sm:p-6">
@@ -363,11 +515,11 @@ const [openMenu, setOpenMenu] = useState(null);
 ) : (
   sortedFolders.map((folder) => {
             const isMenuOpen =
-              openMenu === folder.name;
+              openMenu === folder.id;
 
             return (
               <div
-                key={folder.name}
+                key={folder.id}
                 className="group relative flex items-center gap-3 sm:gap-4 bg-white/5 hover:bg-white/[0.08] border border-white/10 hover:border-[#8B5CF6]/40 rounded-xl px-3 sm:px-4 py-3 transition-all duration-200"
               >
 
@@ -381,11 +533,11 @@ const [openMenu, setOpenMenu] = useState(null);
                     />
                   </div>
 
-                  {folder.badge === "star" && (
-                    <span className="absolute -top-1 -right-1 flex items-center justify-center w-5 h-5 rounded-full bg-[#8B5CF6] border-2 border-[#1E1B4B]">
-                      <Star className="w-2.5 h-2.5 fill-white text-white" />
-                    </span>
-                  )}
+                 {folder.isStarred && (
+  <span className="absolute -top-1 -right-1 flex items-center justify-center w-5 h-5 rounded-full bg-[#8B5CF6] border-2 border-[#1E1B4B]">
+    <Star className="w-2.5 h-2.5 fill-white text-white" />
+  </span>
+)}
 
                   {folder.badge === "share" && (
                     <span className="absolute -top-1 -right-1 flex items-center justify-center w-5 h-5 rounded-full bg-[#22C55E] border-2 border-[#1E1B4B]">
@@ -404,9 +556,7 @@ const [openMenu, setOpenMenu] = useState(null);
                     {folder.name}
                   </h3>
 
-                  <p className="text-xs text-[#94A3B8] mt-0.5">
-                    {folder.count} files
-                  </p>
+                 
                 </div>
 
                 {/* Updated */}
@@ -432,7 +582,7 @@ const [openMenu, setOpenMenu] = useState(null);
                     onClick={(e) => {
                       e.stopPropagation();
                       handleFolderMenu(
-                        folder.name
+                        folder.id
                       );
                     }}
                     aria-label={`More actions for ${folder.name}`}
@@ -449,9 +599,10 @@ const [openMenu, setOpenMenu] = useState(null);
 
                       <button
                         type="button"
-                        onClick={() =>
-                          setOpenMenu(null)
-                        }
+                        onClick={() => {
+                          setOpenMenu(null);
+                          navigate(`/dashboard/folders/${folder.id}`);
+                        }}
                         className="flex items-center gap-2.5 w-full px-3.5 py-2 text-xs text-white hover:bg-white/5"
                       >
                         <ExternalLink className="w-3.5 h-3.5" />
@@ -459,19 +610,30 @@ const [openMenu, setOpenMenu] = useState(null);
                       </button>
 
                       <button
-                        type="button"
-                        onClick={() =>
-                          setOpenMenu(null)
-                        }
-                        className="flex items-center gap-2.5 w-full px-3.5 py-2 text-xs text-white hover:bg-white/5"
-                      >
-                        <Edit3 className="w-3.5 h-3.5" />
-                        Rename
-                      </button>
+  type="button"
+  onClick={() => handleRename(folder)}
+  className="flex items-center gap-2.5 w-full px-3.5 py-2 text-xs text-white hover:bg-white/5"
+>
+  <Edit3 className="w-3.5 h-3.5" />
+  Rename
+</button>
+
+{/* Star / Unstar */}
+<button
+  type="button"
+  onClick={() => handleToggleStar(folder.id)}
+  className="flex items-center gap-2.5 w-full px-3.5 py-2 text-xs text-white hover:bg-white/5"
+>
+  <Star className="w-3.5 h-3.5" />
+
+  {folder.isStarred
+    ? "Unstar"
+    : "Star"}
+</button>
 
                       <button
                         type="button"
-                        onClick={() => handleDelete(folder.name)}
+                        onClick={() => handleDelete(folder.id)}
                         className="flex items-center gap-2.5 w-full px-3.5 py-2 text-xs text-red-400 hover:bg-white/5"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
@@ -520,11 +682,11 @@ const [openMenu, setOpenMenu] = useState(null);
   sortedFolders.map((folder) => {
 
             const isMenuOpen =
-              openMenu === folder.name;
+              openMenu === folder.id;
 
             return (
               <div
-                key={folder.name}
+                key={folder.id}
                 className="group relative bg-white/5 hover:bg-white/[0.08] border border-white/10 hover:border-[#8B5CF6]/40 rounded-2xl p-5 transition-all duration-300 hover:-translate-y-1"
               >
 
@@ -543,7 +705,7 @@ const [openMenu, setOpenMenu] = useState(null);
                     onClick={(e) => {
                       e.stopPropagation();
                       handleFolderMenu(
-                        folder.name
+                        folder.id
                       );
                     }}
                     aria-label={`More actions for ${folder.name}`}
@@ -559,30 +721,45 @@ const [openMenu, setOpenMenu] = useState(null);
                     <div className="absolute right-0 top-8 w-36 bg-[#1E1B4B] border border-white/10 rounded-xl shadow-xl py-1.5 z-50">
 
                       <button
-                        type="button"
-                        onClick={() =>
-                          setOpenMenu(null)
-                        }
-                        className="flex items-center gap-2.5 w-full px-3.5 py-2 text-xs text-white hover:bg-white/5"
-                      >
-                        <ExternalLink className="w-3.5 h-3.5" />
-                        Open
-                      </button>
+                          type="button"
+                          onClick={() => {
+                            setOpenMenu(null);
+                            navigate(`/dashboard/folders/${folder.id}`);
+                          }}
+                          className="flex items-center gap-2.5 w-full px-3.5 py-2 text-xs text-white hover:bg-white/5"
+                        >
+                          <ExternalLink className="w-3.5 h-3.5" />
+                          Open
+                        </button>
+
+                      <button
+  type="button"
+  onClick={() => handleRename(folder)}
+  className="flex items-center gap-2.5 w-full px-3.5 py-2 text-xs text-white hover:bg-white/5"
+>
+  <Edit3 className="w-3.5 h-3.5" />
+  Rename
+</button>
+
+
+{/* Star / Unstar */}
+<button
+  type="button"
+  onClick={() => handleToggleStar(folder.id)}
+  className="flex items-center gap-2.5 w-full px-3.5 py-2 text-xs text-white hover:bg-white/5"
+>
+  <Star className="w-3.5 h-3.5" />
+
+  {folder.isStarred
+    ? "Unstar"
+    : "Star"}
+</button>
+
+
 
                       <button
                         type="button"
-                        onClick={() =>
-                          setOpenMenu(null)
-                        }
-                        className="flex items-center gap-2.5 w-full px-3.5 py-2 text-xs text-white hover:bg-white/5"
-                      >
-                        <Edit3 className="w-3.5 h-3.5" />
-                        Rename
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => handleDelete(folder.name)}
+                        onClick={() => handleDelete(folder.id)}
                         className="flex items-center gap-2.5 w-full px-3.5 py-2 text-xs text-red-400 hover:bg-white/5"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
@@ -604,11 +781,11 @@ const [openMenu, setOpenMenu] = useState(null);
                     strokeWidth={1.5}
                   />
 
-                  {folder.badge === "star" && (
-                    <span className="absolute -top-1 -right-1 flex items-center justify-center w-6 h-6 rounded-full bg-[#8B5CF6] border-2 border-[#1E1B4B]">
-                      <Star className="w-3 h-3 fill-white text-white" />
-                    </span>
-                  )}
+                  {folder.isStarred && (
+  <span className="absolute -top-1 -right-1 flex items-center justify-center w-6 h-6 rounded-full bg-[#8B5CF6] border-2 border-[#1E1B4B]">
+    <Star className="w-3 h-3 fill-white text-white" />
+  </span>
+)}
 
                   {folder.badge === "share" && (
                     <span className="absolute -top-1 -right-1 flex items-center justify-center w-6 h-6 rounded-full bg-[#22C55E] border-2 border-[#1E1B4B]">
@@ -627,9 +804,7 @@ const [openMenu, setOpenMenu] = useState(null);
                   {folder.name}
                 </h3>
 
-                <p className="text-sm text-[#94A3B8] mb-2">
-                  {folder.count} files
-                </p>
+                
 
                 <p className="flex items-center gap-1.5 text-xs text-[#94A3B8]">
                   <Clock className="w-3.5 h-3.5" />
@@ -643,6 +818,107 @@ const [openMenu, setOpenMenu] = useState(null);
         </div>
       )}
       
+
+      {renameFolderData && (
+  <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 px-4">
+
+    <div className="w-full max-w-md rounded-2xl border border-white/10 bg-[#1E1B4B] p-6 shadow-2xl">
+
+      <h2 className="text-lg font-semibold text-white">
+        Rename Folder
+      </h2>
+
+      <p className="mt-1 text-sm text-[#94A3B8]">
+        Enter a new name for this folder.
+      </p>
+
+      <input
+        type="text"
+        value={renameValue}
+        onChange={(e) =>
+          setRenameValue(e.target.value)
+        }
+        onKeyDown={(e) => {
+          if (e.key === "Enter") {
+            handleRenameSave();
+          }
+        }}
+        autoFocus
+        className="
+          mt-5
+          w-full
+          rounded-xl
+          border
+          border-white/10
+          bg-white/5
+          px-4
+          py-3
+          text-sm
+          text-white
+          outline-none
+          placeholder:text-[#64748B]
+          focus:border-[#8B5CF6]
+        "
+      />
+
+      <div className="mt-6 flex justify-end gap-3">
+
+        <button
+          type="button"
+          onClick={() => {
+            if (renameLoading) return;
+
+            setRenameFolderData(null);
+            setRenameValue("");
+          }}
+          className="
+            rounded-xl
+            border
+            border-white/10
+            px-4
+            py-2.5
+            text-sm
+            text-white
+            hover:bg-white/5
+            transition
+          "
+        >
+          Cancel
+        </button>
+
+
+        <button
+          type="button"
+          onClick={handleRenameSave}
+          disabled={
+            renameLoading ||
+            !renameValue.trim()
+          }
+          className="
+            rounded-xl
+            bg-[#8B5CF6]
+            px-4
+            py-2.5
+            text-sm
+            font-medium
+            text-white
+            hover:bg-[#7C3AED]
+            transition
+            disabled:cursor-not-allowed
+            disabled:opacity-50
+          "
+        >
+          {renameLoading
+            ? "Renaming..."
+            : "Rename"}
+        </button>
+
+      </div>
+
+    </div>
+
+  </div>
+)}
 
     </div>
   );

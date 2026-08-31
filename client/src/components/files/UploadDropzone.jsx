@@ -1,7 +1,29 @@
 import React, { useRef, useState } from "react";
 import { UploadCloud } from "lucide-react";
 
-const SUPPORTED_TYPES = ["PDF", "DOCX", "PPTX", "XLSX", "ZIP", "PNG", "JPG", "JPEG"];
+const SUPPORTED_TYPES = [
+  "PDF",
+  "TXT",
+  "MD",
+  "CSV",
+  "JPG",
+  "JPEG",
+  "PNG",
+  "WEBP",
+  "GIF",
+  "C",
+  "CPP",
+  "JAVA",
+  "PY",
+  "JS",
+  "JSX",
+  "TS",
+  "TSX",
+  "HTML",
+  "CSS",
+  "JSON",
+  "SQL",
+];
 
 export default function UploadDropzone({ onFilesSelected = () => {} }) {
   const [isDragging, setIsDragging] = useState(false);
@@ -46,10 +68,33 @@ export default function UploadDropzone({ onFilesSelected = () => {} }) {
       }`}
     >
       <input
-        ref={inputRef}
-        type="file"
-        multiple
-        className="hidden"
+  ref={inputRef}
+  type="file"
+  multiple
+  accept="
+.pdf,
+.txt,
+.md,
+.csv,
+.jpg,
+.jpeg,
+.png,
+.webp,
+.gif,
+.c,
+.cpp,
+.java,
+.py,
+.js,
+.jsx,
+.ts,
+.tsx,
+.html,
+.css,
+.json,
+.sql
+"
+  className="hidden"
         onChange={(e) => {
           handleFiles(e.target.files);
           // allow selecting the same file again later

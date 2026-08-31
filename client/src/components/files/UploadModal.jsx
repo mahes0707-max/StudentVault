@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { X, CheckCircle2, ArrowUpRight } from "lucide-react";
 import UploadDropzone from "./UploadDropzone";
 import SelectedFileItem from "./SelectedFileItem";
+import { uploadFile } from "../../services/fileService";
 
 // Placeholder folder list — replace with real folders from the backend later.
 const DEFAULT_FOLDERS = [
@@ -33,6 +34,7 @@ function getExtension(filename) {
 export default function UploadModal({
   isOpen,
   onClose = () => {},
+  onUploadSuccess = () => {},
   folders = DEFAULT_FOLDERS,
 }) {
   const [files, setFiles] = useState([]);
@@ -40,11 +42,9 @@ export default function UploadModal({
   const [selectedFolder, setSelectedFolder] = useState(folders[0]);
 
   const dialogRef = useRef(null);
-  const intervalsRef = useRef({});
+  
 
   const resetState = () => {
-    Object.values(intervalsRef.current).forEach(clearInterval);
-    intervalsRef.current = {};
     setFiles([]);
     setStatus("idle");
     setSelectedFolder(folders[0]);
@@ -74,12 +74,7 @@ export default function UploadModal({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen]);
 
-  // Clean up any running progress intervals on unmount
-  useEffect(() => {
-    return () => {
-      Object.values(intervalsRef.current).forEach(clearInterval);
-    };
-  }, []);
+  
 
   // Watch for all files finishing to flip to the success state
 useEffect(() => {
@@ -88,9 +83,7 @@ useEffect(() => {
     files.length > 0 &&
     files.every((f) => f.status === "done")
   ) {
-    const timeout = setTimeout(() => setStatus("success"), 400);
-
-    return () => clearTimeout(timeout);
+    setStatus("success");
   }
 }, [files, status]);
 
@@ -99,49 +92,94 @@ useEffect(() => {
   const handleFilesSelected = (nativeFiles) => {
     const newFiles = nativeFiles.map((f) => ({
       id: nextId(),
+      file: f,
       name: f.name,
       size: formatSize(f.size),
       type: f.type || "application/octet-stream",
       extension: getExtension(f.name),
-      folder: selectedFolder,
+      folder: null,
       progress: 0,
       status: "idle",
-    }));
+  }));
     setFiles((prev) => [...prev, ...newFiles]);
   };
 
   const handleRemoveFile = (id) => {
-    if (intervalsRef.current[id]) {
-      clearInterval(intervalsRef.current[id]);
-      delete intervalsRef.current[id];
-    }
     setFiles((prev) => prev.filter((f) => f.id !== id));
   };
 
-  const handleUpload = () => {
-    if (files.length === 0 || status === "uploading") return;
+      const handleUpload = async () => {
+  if (files.length === 0 || status === "uploading") return;
 
-    setStatus("uploading");
-    setFiles((prev) => prev.map((f) => ({ ...f, status: "uploading" })));
+  setStatus("uploading");
 
-    files.forEach((file) => {
-      intervalsRef.current[file.id] = setInterval(() => {
-        setFiles((prev) =>
-          prev.map((f) => {
-            if (f.id !== file.id || f.status !== "uploading") return f;
-            const next = Math.min(100, f.progress + Math.round(Math.random() * 18 + 7));
-            if (next >= 100) {
-              clearInterval(intervalsRef.current[f.id]);
-              delete intervalsRef.current[f.id];
-              return { ...f, progress: 100, status: "done" };
-            }
-            return { ...f, progress: next };
-          })
-        );
-      }, 250);
-    });
-  };
+  try {
+    for (const selectedFile of files) {
 
+      setFiles((prev) =>
+        prev.map((f) =>
+          f.id === selectedFile.id
+            ? {
+                ...f,
+                status: "uploading",
+                progress: 0,
+              }
+            : f
+        )
+      );
+
+      const data = await uploadFile(
+        selectedFile.file,
+        null,
+        (progress) => {
+          setFiles((prev) =>
+            prev.map((f) =>
+              f.id === selectedFile.id
+                ? {
+                    ...f,
+                    progress,
+                  }
+                : f
+            )
+          );
+        }
+      );
+
+      // Upload API completely finished
+      setFiles((prev) =>
+        prev.map((f) =>
+          f.id === selectedFile.id
+            ? {
+                ...f,
+                progress: 100,
+                status: "done",
+              }
+            : f
+        )
+      );
+    }
+
+    setStatus("success");
+      onUploadSuccess();
+
+  } catch (error) {
+    console.error("File upload error:", error);
+
+    setFiles((prev) =>
+      prev.map((f) => ({
+        ...f,
+        status: "error",
+      }))
+    );
+
+    setStatus("idle");
+
+    alert(
+      error.response?.data?.message ||
+      "File upload failed"
+    );
+  }
+};
  
 
   const handleOverlayClick = (event) => {

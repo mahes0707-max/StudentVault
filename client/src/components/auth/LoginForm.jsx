@@ -2,34 +2,79 @@ import { useState } from "react";
 import { Mail } from "lucide-react";
 import PasswordInput from "./PasswordInput";
 import SocialLogin from "./SocialLogin";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+import { loginUser } from "../../services/authService";
 
 export default function LoginForm() {
   const [formData, setFormData] = useState({ email: "", password: "" });
   const [rememberMe, setRememberMe] = useState(false);
   const [errors, setErrors] = useState({});
+  const navigate = useNavigate();
 
   const handleChange = (e) => {
     const { name, value } = e.target;
     setFormData((prev) => ({ ...prev, [name]: value }));
   };
 
-  const handleSubmit = (e) => {
-    e.preventDefault();
-    const nextErrors = {};
+      const handleSubmit = async (e) => {
+      e.preventDefault();
 
-    if (!formData.email) {
+      const nextErrors = {};
+
+      // Email validation
+      if (!formData.email) {
         nextErrors.email = "Email is required";
       } else if (!/\S+@\S+\.\S+/.test(formData.email)) {
         nextErrors.email = "Enter a valid email";
       }
 
+      // Password validation
       if (!formData.password) {
         nextErrors.password = "Password is required";
       } else if (formData.password.length < 8) {
         nextErrors.password = "Password must be at least 8 characters";
       }
-  };
+
+      // Stop if validation fails
+      if (Object.keys(nextErrors).length > 0) {
+        setErrors(nextErrors);
+        return;
+      }
+
+      try {
+        // Login API
+        const data = await loginUser(
+          formData.email,
+          formData.password
+        );
+
+        console.log("Login successful:", data);
+
+        localStorage.setItem("user", JSON.stringify(data.user));
+        localStorage.setItem("token", data.token);
+
+        // Remember me
+        if (rememberMe) {
+          localStorage.setItem("rememberMe", "true");
+        } else {
+          localStorage.removeItem("rememberMe");
+        }
+
+        // Go to dashboard only after successful login
+        navigate("/dashboard");
+
+      } catch (error) {
+        console.error("Login error:", error);
+
+        const message =
+          error.response?.data?.message ||
+          "Invalid email or password";
+
+        setErrors({
+          general: message,
+        });
+      }
+    };
 
   return (
     <div className="w-full rounded-2xl border border-white/10 bg-[#111827] p-8 shadow-2xl shadow-black/40 backdrop-blur-xl sm:p-10">
@@ -78,6 +123,12 @@ export default function LoginForm() {
           error={errors.password}
         />
 
+        {errors.general && (
+            <p className="text-sm text-center text-red-400">
+              {errors.general}
+            </p>
+          )}
+
         <div className="flex items-center justify-between text-sm">
           <label className="flex cursor-pointer items-center gap-2 text-slate-400">
             <input
@@ -98,12 +149,11 @@ export default function LoginForm() {
         </div>
 
         <button
-          type="submit"
-          onClick={() => (window.location.href = "/dashboard")}
-          className="mt-2 w-full rounded-xl bg-gradient-to-r from-violet-600 to-indigo-700 py-3 text-sm font-semibold text-white shadow-lg shadow-violet-950/50 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-xl hover:shadow-violet-900/50 active:translate-y-0"
-        >
-          Sign In
-        </button>
+            type="submit"
+            className="mt-2 w-full rounded-xl bg-gradient-to-r from-violet-600 to-indigo-700 py-3 text-sm font-semibold text-white shadow-lg shadow-violet-950/50 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-xl hover:shadow-violet-900/50 active:translate-y-0"
+          >
+            Sign In
+          </button>
       </form>
 
       <div className="my-7 flex items-center gap-4">

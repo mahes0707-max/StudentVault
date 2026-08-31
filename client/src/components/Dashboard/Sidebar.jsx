@@ -50,7 +50,11 @@ const navItems = [
 
 
 
-export default function Sidebar({ isOpen = false, onClose = () => {} }) {
+export default function Sidebar({
+  isOpen = false,
+  onClose = () => {},
+  user = null,
+}) {
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   const usedGB = 8.45;
   const totalGB = 20;
@@ -192,32 +196,48 @@ export default function Sidebar({ isOpen = false, onClose = () => {} }) {
               "
             >
               {/* Avatar */}
-              <span
-                className="
-                  flex
-                  h-9
-                  w-9
-                  shrink-0
-                  items-center
-                  justify-center
-                  rounded-full
-                  bg-[#8B5CF6]/20
-                  text-xs
-                  font-semibold
-                  text-[#c7b3f9]
-                "
-              >
-                MM
-              </span>
+            <span
+              className="
+                flex
+                h-9
+                w-9
+                shrink-0
+                items-center
+                justify-center
+                rounded-full
+                bg-[#8B5CF6]/20
+                text-xs
+                font-semibold
+                text-[#c7b3f9]
+                overflow-hidden
+              "
+            >
+              {user?.profileImage ? (
+                <img
+                  src={user.profileImage}
+                  alt={user.name || "Profile"}
+                  className="w-full h-full object-cover"
+                />
+              ) : (
+                user?.name
+                  ? user.name
+                      .split(" ")
+                      .map((word) => word[0])
+                      .join("")
+                      .slice(0, 2)
+                      .toUpperCase()
+                  : "U"
+              )}
+            </span>
 
               {/* User Info */}
               <span className="min-w-0 flex-1">
                 <p className="truncate text-sm font-medium text-white">
-                  Maheswaran M
+                  {user?.name || "User"}
                 </p>
 
                 <p className="mt-0.5 text-xs text-[#94A3B8]">
-                  Student Account
+                  {user?.role || "Student"}
                 </p>
               </span>
 
@@ -248,42 +268,48 @@ export default function Sidebar({ isOpen = false, onClose = () => {} }) {
                 "
               >
                 {/* Profile */}
-                <Link
-                  to="/dashboard/profile"
-                  onClick={() => setIsProfileOpen(false)}
-                  className="
-                    flex
-                    items-center
-                    rounded-lg
-                    px-3
-                    py-2.5
-                    text-sm
-                    text-white
-                    transition-colors
-                    hover:bg-white/5
-                  "
-                >
-                  Profile
-                </Link>
+                    <Link
+                      to="/dashboard/profile"
+                      onClick={() => {
+                        setIsProfileOpen(false);
+                        onClose();
+                      }}
+                      className="
+                        flex
+                        items-center
+                        rounded-lg
+                        px-3
+                        py-2.5
+                        text-sm
+                        text-white
+                        transition-colors
+                        hover:bg-white/5
+                      "
+                    >
+                      Profile
+                    </Link>
 
-                {/* Settings */}
-                <Link
-                  to="/dashboard/settings"
-                  onClick={() => setIsProfileOpen(false)}
-                  className="
-                    flex
-                    items-center
-                    rounded-lg
-                    px-3
-                    py-2.5
-                    text-sm
-                    text-white
-                    transition-colors
-                    hover:bg-white/5
-                  "
-                >
-                  Settings
-                </Link>
+                    {/* Settings */}
+                    <Link
+                      to="/dashboard/settings"
+                      onClick={() => {
+                        setIsProfileOpen(false);
+                        onClose();
+                      }}
+                      className="
+                        flex
+                        items-center
+                        rounded-lg
+                        px-3
+                        py-2.5
+                        text-sm
+                        text-white
+                        transition-colors
+                        hover:bg-white/5
+                      "
+                    >
+                      Settings
+                    </Link>
 
                 {/* Divider */}
                 <div className="my-1.5 border-t border-white/10" />

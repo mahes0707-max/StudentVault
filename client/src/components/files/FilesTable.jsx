@@ -1,5 +1,14 @@
 import React, { useEffect, useRef, useState } from "react";
 import {
+  getFiles,
+  renameFile,
+  toggleStarFile,
+  deleteFile,
+  downloadFile
+} from "../../services/fileService";
+import CreateFileEditor from "./CreateFileEditor";
+import FilePreview from "./FilePreview";
+import {
   Star,
   Users,
   MoreVertical,
@@ -20,71 +29,143 @@ const fileTypeStyles = {
     label: "PDF",
     bg: "bg-red-500",
   },
+
+  DOC: {
+    label: "W",
+    bg: "bg-blue-500",
+  },
+
   DOCX: {
     label: "W",
     bg: "bg-blue-500",
   },
+
+  PPT: {
+    label: "P",
+    bg: "bg-orange-500",
+  },
+
   PPTX: {
     label: "P",
     bg: "bg-orange-500",
   },
+
+  XLS: {
+    label: "X",
+    bg: "bg-green-500",
+  },
+
   XLSX: {
     label: "X",
     bg: "bg-green-500",
   },
+
+  TXT: {
+    label: "TXT",
+    bg: "bg-slate-500",
+  },
+
   ZIP: {
-    label: "#",
+    label: "ZIP",
     bg: "bg-[#8B5CF6]",
   },
+
+  RAR: {
+    label: "RAR",
+    bg: "bg-[#8B5CF6]",
+  },
+
+  JPG: {
+    label: "IMG",
+    bg: "bg-pink-500",
+  },
+
+  JPEG: {
+    label: "IMG",
+    bg: "bg-pink-500",
+  },
+
+  PNG: {
+    label: "IMG",
+    bg: "bg-pink-500",
+  },
+
+  WEBP: {
+    label: "IMG",
+    bg: "bg-pink-500",
+  },
+
+  MD: {
+  label: "MD",
+  bg: "bg-slate-600",
+},
+
+C: {
+  label: "C",
+  bg: "bg-blue-600",
+},
+
+CPP: {
+  label: "C++",
+  bg: "bg-blue-700",
+},
+
+JAVA: {
+  label: "JAVA",
+  bg: "bg-orange-600",
+},
+
+PY: {
+  label: "PY",
+  bg: "bg-yellow-600",
+},
+
+JS: {
+  label: "JS",
+  bg: "bg-yellow-500",
+},
+
+JSX: {
+  label: "JSX",
+  bg: "bg-cyan-600",
+},
+
+TS: {
+  label: "TS",
+  bg: "bg-blue-600",
+},
+
+TSX: {
+  label: "TSX",
+  bg: "bg-cyan-700",
+},
+
+HTML: {
+  label: "HTML",
+  bg: "bg-orange-500",
+},
+
+CSS: {
+  label: "CSS",
+  bg: "bg-blue-500",
+},
+
+JSON: {
+  label: "JSON",
+  bg: "bg-green-600",
+},
+
+SQL: {
+  label: "SQL",
+  bg: "bg-indigo-600",
+},
+
+CSV: {
+  label: "CSV",
+  bg: "bg-emerald-600",
+},
 };
 
-const initialFiles = [
-  {
-    id: 1,
-    name: "Data Structures Notes.pdf",
-    type: "PDF",
-    size: "2.4 MB",
-    modified: "2 hours ago",
-    starred: true,
-    shared: true,
-  },
-  {
-    id: 2,
-    name: "Operating System Notes.docx",
-    type: "DOCX",
-    size: "1.8 MB",
-    modified: "Yesterday",
-    starred: false,
-    shared: false,
-  },
-  {
-    id: 3,
-    name: "DBMS Important Questions.pptx",
-    type: "PPTX",
-    size: "3.2 MB",
-    modified: "2 days ago",
-    starred: true,
-    shared: true,
-  },
-  {
-    id: 4,
-    name: "Discrete Mathematics Formula.xlsx",
-    type: "XLSX",
-    size: "1.2 MB",
-    modified: "3 days ago",
-    starred: false,
-    shared: false,
-  },
-  {
-    id: 5,
-    name: "Web Development Resources.zip",
-    type: "ZIP",
-    size: "24.5 MB",
-    modified: "5 days ago",
-    starred: false,
-    shared: true,
-  },
-];
 
 const menuActions = [
   {
@@ -108,8 +189,22 @@ const menuActions = [
 const VIEW_MODE_KEY = "studentvault-files-view";
 const SORT_BY_KEY = "studentvault-files-sort";
 
-export default function FilesTable({ viewMode, onViewChange }) {
-  const [files, setFiles] = useState(initialFiles);
+export default function FilesTable({ viewMode, onViewChange,refreshTrigger }) {
+  const [files, setFiles] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [editingFile, setEditingFile] = useState(null);
+  const [renameFileData, setRenameFileData] = useState(null);
+  const [renameValue, setRenameValue] = useState("");
+  const [renameLoading, setRenameLoading] = useState(false);
+  const [previewFile, setPreviewFile] = useState(null);
+  
+
+  const handleRename = (file) => {
+  setRenameFileData(file);
+  setRenameValue(file.name);
+  setOpenMenuId(null);
+};
 
   const [menuPosition, setMenuPosition] = useState({
   top: 0,
@@ -146,6 +241,146 @@ export default function FilesTable({ viewMode, onViewChange }) {
   const [sortOpen, setSortOpen] = useState(false);
 
   const containerRef = useRef(null);
+
+
+      const getFileType = (fileName, mimeType) => {
+      const extension = fileName
+        ?.split(".")
+        .pop()
+        ?.toUpperCase();
+
+      const supportedTypes = [
+        "PDF",
+        "DOC",
+        "DOCX",
+        "PPT",
+        "PPTX",
+        "XLS",
+        "XLSX",
+        "ZIP",
+        "RAR",
+        "JPG",
+        "JPEG",
+        "PNG",
+        "WEBP",
+
+        // Phase 1
+        "TXT",
+        "MD",
+        "C",
+        "CPP",
+        "JAVA",
+        "PY",
+        "JS",
+        "JSX",
+        "TS",
+        "TSX",
+        "HTML",
+        "CSS",
+        "JSON",
+        "SQL",
+        "CSV",
+      ];
+
+      if (supportedTypes.includes(extension)) {
+        return extension;
+      }
+
+      if (mimeType?.includes("pdf")) return "PDF";
+      if (mimeType?.includes("word")) return "DOCX";
+      if (mimeType?.includes("presentation")) return "PPTX";
+      if (mimeType?.includes("spreadsheet")) return "XLSX";
+      if (mimeType?.includes("zip")) return "ZIP";
+
+      return extension || "FILE";
+    };
+
+
+const formatFileSize = (bytes = 0) => {
+  if (bytes === 0) return "0 Bytes";
+
+  const units = [
+    "Bytes",
+    "KB",
+    "MB",
+    "GB",
+  ];
+
+  const index = Math.floor(
+    Math.log(bytes) / Math.log(1024)
+  );
+
+  return `${(
+    bytes / Math.pow(1024, index)
+  ).toFixed(index === 0 ? 0 : 1)} ${units[index]}`;
+};
+
+
+const formatModifiedDate = (date) => {
+  if (!date) return "";
+
+  return new Date(date).toLocaleDateString(
+    "en-US",
+    {
+      month: "short",
+      day: "numeric",
+      year: "numeric",
+    }
+  );
+};
+
+
+
+  useEffect(() => {
+  const fetchFiles = async () => {
+    try {
+      setLoading(true);
+      setError("");
+
+      const data = await getFiles();
+
+      const backendFiles = data.files || data;
+
+      const formattedFiles = backendFiles.map((file) => ({
+          id: file._id,
+          _id: file._id,
+
+          name: file.name,
+
+          type: getFileType(file.name, file.fileType),
+          fileType: file.fileType,
+
+          size: formatFileSize(file.fileSize),
+
+          modified: formatModifiedDate(file.updatedAt),
+
+          starred: file.isStarred,
+          shared: false,
+
+          fileUrl: file.fileUrl,
+          publicId: file.publicId,
+
+          // Created file information
+          isCreated: file.isCreated || false,
+          content: file.content || "",
+        }));
+
+      setFiles(formattedFiles);
+
+    } catch (error) {
+      console.error("Fetch files error:", error);
+
+      setError(
+        error.response?.data?.message ||
+        "Failed to load files"
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  fetchFiles();
+}, [refreshTrigger]);
 
   /*
    * ---------------------------------------------
@@ -198,23 +433,176 @@ export default function FilesTable({ viewMode, onViewChange }) {
    * Toggle star
    * ---------------------------------------------
    */
-  const toggleStar = (id) => {
-    setFiles((prev) =>
-      prev.map((file) =>
-        file.id === id
-          ? {
-              ...file,
-              starred: !file.starred,
-            }
-          : file,
-      ),
-    );
-  };
+        const toggleStar = async (id) => {
+        try {
+          const response = await toggleStarFile(id);
 
-  const handleDelete = (id) => {
-  setFiles((prev) => prev.filter((file) => file.id !== id));
+          const updatedFile = response.file;
+
+          setFiles((prev) =>
+            prev.map((file) =>
+              file.id === id
+                ? {
+                    ...file,
+                    starred: updatedFile.isStarred,
+                  }
+                : file
+            )
+          );
+        } catch (error) {
+          console.error("Toggle star error:", error);
+
+          alert(
+            error.response?.data?.message ||
+            "Failed to update star"
+          );
+        }
+
+        setOpenMenuId(null);
+      };
+
+
+
+        const handleDelete = async (file) => {
+                  try {
+                    await deleteFile(file.id);
+
+                    setFiles((prevFiles) =>
+                      prevFiles.filter((item) => item.id !== file.id)
+                    );
+
+                    setOpenMenuId(null);
+
+                  } catch (error) {
+                    console.error("Delete error:", error);
+
+                    alert(
+                      error.response?.data?.message ||
+                      "Failed to move file to trash"
+                    );
+                  }
+                };
+
+
+const handleOpen = (file) => {
+  const fileName = (file.name || "").toLowerCase();
+
+  const textExtensions = [
+    ".txt",
+    ".md",
+    ".json",
+    ".csv",
+    ".html",
+    ".css",
+    ".js",
+    ".jsx",
+    ".ts",
+    ".tsx",
+    ".c",
+    ".cpp",
+    ".java",
+    ".py",
+    ".sql",
+  ];
+
+  const isTextFile = textExtensions.some((ext) =>
+    fileName.endsWith(ext)
+  );
+
+  if (isTextFile) {
+    setPreviewFile(file);
+    setOpenMenuId(null);
+    return;
+  }
+
+  // Other files
+  if (!file.fileUrl) {
+    alert("File URL not available");
+    return;
+  }
+
+  window.open(
+    file.fileUrl,
+    "_blank",
+    "noopener,noreferrer"
+  );
+
   setOpenMenuId(null);
 };
+
+
+
+
+        const handleDownload = async (file) => {
+  try {
+    const blob = await downloadFile(file.id);
+
+    const url = window.URL.createObjectURL(blob);
+
+    const link = document.createElement("a");
+
+    link.href = url;
+    link.download = file.name;
+
+    document.body.appendChild(link);
+
+    link.click();
+
+    link.remove();
+
+    window.URL.revokeObjectURL(url);
+
+    setOpenMenuId(null);
+
+  } catch (error) {
+    console.error("Download error:", error);
+
+    alert(
+      error.response?.data?.message ||
+      "Failed to download file"
+    );
+  }
+};
+
+
+        const handleRenameSave = async () => {
+      if (!renameFileData || !renameValue.trim()) return;
+
+      try {
+        setRenameLoading(true);
+
+        const response = await renameFile(
+          renameFileData.id,
+          renameValue.trim()
+        );
+
+        const updatedFile = response.file;
+
+        setFiles((prev) =>
+          prev.map((file) =>
+            file.id === renameFileData.id
+              ? {
+                  ...file,
+                  name: updatedFile.name,
+                }
+              : file
+          )
+        );
+
+        setRenameFileData(null);
+        setRenameValue("");
+      } catch (error) {
+        console.error("Rename error:", error);
+
+        alert(
+          error.response?.data?.message ||
+          "Failed to rename file"
+        );
+      } finally {
+        setRenameLoading(false);
+      }
+    };
+
 
 
 const handleMenuClick = (event, fileId) => {
@@ -327,7 +715,34 @@ const handleMenuClick = (event, fileId) => {
     return 0;
   });
 
-  return (
+
+  
+
+ return (
+  <>
+    {editingFile && (
+      <CreateFileEditor
+        fileName={editingFile.name}
+        fileType={editingFile.fileType}
+        initialContent={editingFile.content || ""}
+
+        onCancel={() => {
+          setEditingFile(null);
+        }}
+
+        onSave={async (data) => {
+          console.log("Saving edited file:", data);
+
+          setEditingFile(null);
+
+          // refresh files
+          if (refreshTrigger !== undefined) {
+            // parent refresh logic if available
+          }
+        }}
+      />
+    )}
+
     <div
       ref={containerRef}
       className="w-full bg-[#1E1B4B]/60 border border-white/10 rounded-[20px] p-4 sm:p-6"
@@ -528,10 +943,27 @@ const handleMenuClick = (event, fileId) => {
         </div>
       </div>
 
+
+      {loading && (
+  <div className="flex items-center justify-center py-16">
+    <p className="text-sm text-[#94A3B8]">
+      Loading files...
+    </p>
+  </div>
+)}
+
+{error && !loading && (
+  <div className="flex items-center justify-center py-16">
+    <p className="text-sm text-red-400">
+      {error}
+    </p>
+  </div>
+)}
+
       {/* ==================================================
           LIST VIEW
       ================================================== */}
-      {currentView === "list" && (
+      {!loading && !error && currentView === "list" && (
   <>
     {files.length === 0 ? (
       <div className="flex flex-col items-center justify-center py-16 text-center">
@@ -568,7 +1000,10 @@ const handleMenuClick = (event, fileId) => {
 
             <tbody className="divide-y divide-white/5">
               {sortedFiles.map((file) => {
-                const style = fileTypeStyles[file.type];
+                const style = fileTypeStyles[file.type] || {
+                  label: file.type?.slice(0, 4) || "FILE",
+                  bg: "bg-gray-500",
+                };
 
                 const isMenuOpen = openMenuId === file.id;
 
@@ -582,8 +1017,8 @@ const handleMenuClick = (event, fileId) => {
                     "
                   >
                     {/* NAME */}
-                    <td className="px-2 py-3.5 w-[90px]">
-                      <div className="flex items-center gap-3">
+                    <td className="px-2 py-3.5 min-w-0">
+                      <div className="flex items-center gap-3 min-w-0">
                         <span
                           className={`
                             flex
@@ -602,19 +1037,115 @@ const handleMenuClick = (event, fileId) => {
                         </span>
 
                         <span
-                          className="
-                            flex
-                            items-center
-                            gap-1.5
-                            text-sm
-                            font-medium
-                            text-white
-                            truncate
-                            max-w-[200px]
-                            sm:max-w-none
-                          "
-                        >
-                          {file.name}
+                      className="
+                        flex
+                        items-center
+                        gap-1.5
+                        text-sm
+                        font-medium
+                        text-white
+                        truncate
+                        min-w-0
+                        max-w-[200px]
+                        sm:max-w-[300px]
+                      "
+                    >
+                          {renameFileData?.id === file.id ? (
+  <div className="flex items-center gap-2 min-w-0">
+    <input
+      type="text"
+      value={renameValue}
+      onChange={(e) => setRenameValue(e.target.value)}
+      onKeyDown={(e) => {
+        if (e.key === "Enter") {
+          handleRenameSave();
+        }
+
+        if (e.key === "Escape") {
+          setRenameFileData(null);
+          setRenameValue("");
+        }
+      }}
+      autoFocus
+      className="
+        w-full
+        bg-white/5
+        border
+        border-[#8B5CF6]
+        rounded-lg
+        px-2.5
+        py-1.5
+        text-sm
+        text-white
+        outline-none
+      "
+    />
+
+   <div className="flex items-center gap-2">
+
+  {/* SAVE */}
+  <button
+    type="button"
+    onClick={handleRenameSave}
+    disabled={renameLoading || !renameValue.trim()}
+    className="
+      px-2.5
+      py-1.5
+      rounded-lg
+      bg-[#8B5CF6]
+      text-white
+      text-xs
+      disabled:opacity-40
+    "
+  >
+    {renameLoading ? "Saving..." : "Save"}
+  </button>
+
+  {/* CANCEL */}
+  <button
+    type="button"
+    onClick={() => {
+      setRenameFileData(null);
+      setRenameValue("");
+    }}
+    disabled={renameLoading}
+    className="
+      px-2.5
+      py-1.5
+      rounded-lg
+      bg-white/10
+      hover:bg-white/15
+      text-white
+      text-xs
+      disabled:opacity-40
+    "
+  >
+    Cancel
+  </button>
+
+</div>
+
+
+  </div>
+) : (
+  <span
+    className="
+      flex
+      items-center
+      gap-1.5
+      text-sm
+      font-medium
+      text-white
+      truncate
+      max-w-[200px]
+      sm:max-w-none
+    "
+  >
+    {file.name}
+
+    
+  </span>
+)}
 
                           {file.starred && (
                             <Star
@@ -727,7 +1258,27 @@ const handleMenuClick = (event, fileId) => {
                                   <button
                                     type="button"
                                     key={label}
-                                    onClick={() => setOpenMenuId(null)}
+                                    onClick={() => {
+                                      if (label === "Open") {
+                                        handleOpen(file);
+                                      }
+
+                                      if (label === "Rename") {
+                                        handleRename(file);
+                                      }
+
+                                      if (label === "Download") {
+                                          handleDownload(file);
+                                          return;
+                                      }
+
+                                      if (label === "Share") {
+                                        setOpenMenuId(null);
+
+                                        // Share will be implemented next
+                                        alert("Share feature coming next");
+                                      }
+                                    }}
                                     className="
                                       flex
                                       items-center
@@ -743,7 +1294,7 @@ const handleMenuClick = (event, fileId) => {
                                     <ActionIcon className="w-4 h-4" />
                                     {label}
                                   </button>
-                                ),
+                                )
                               )}
 
                               {/* STAR */}
@@ -751,8 +1302,6 @@ const handleMenuClick = (event, fileId) => {
                                 type="button"
                                 onClick={() => {
                                   toggleStar(file.id);
-
-                                  setOpenMenuId(null);
                                 }}
                                 className="
                                   flex
@@ -776,7 +1325,7 @@ const handleMenuClick = (event, fileId) => {
                               {/* DELETE */}
                               <button
                                 type="button"
-                                onClick={() => handleDelete(file.id)}
+                                onClick={() => handleDelete(file)}
                                 className="
                                   flex
                                   items-center
@@ -810,7 +1359,7 @@ const handleMenuClick = (event, fileId) => {
       {/* ==================================================
           GRID VIEW
       ================================================== */}
-      {currentView === "grid" && (
+      {!loading && !error && currentView === "grid" && (
   <>
     {files.length === 0 ? (
       <div className="flex flex-col items-center justify-center py-16 text-center col-span-full">
@@ -829,7 +1378,10 @@ const handleMenuClick = (event, fileId) => {
     ) : (
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-5">
         {sortedFiles.map((file) => {
-            const style = fileTypeStyles[file.type];
+            const style = fileTypeStyles[file.type] || {
+                  label: file.type?.slice(0, 4) || "FILE",
+                  bg: "bg-gray-500",
+                };
 
             const isMenuOpen = openMenuId === file.id;
 
@@ -875,91 +1427,112 @@ const handleMenuClick = (event, fileId) => {
                   </button>
 
                   {/* GRID ACTION MENU */}
-                  {isMenuOpen && (
-                        <div
-                          className="
-                            absolute
-                            right-0
-                            bottom-9
-                            w-40
-                            bg-[#1E1B4B]
-                            border border-white/10
-                            rounded-xl
-                            shadow-2xl
-                            py-1.5
-                            z-[100]
-                          "
-                        >
-                      {menuActions.map(({ icon: ActionIcon, label }) => (
-                        <button
-                          type="button"
-                          key={label}
-                          onClick={() => setOpenMenuId(null)}
-                          className="
-                              flex
-                              items-center
-                              gap-2.5
-                              w-full
-                              px-3.5
-                              py-2
-                              text-xs
-                              text-white
-                              hover:bg-white/5
-                            "
-                        >
-                          <ActionIcon className="w-3.5 h-3.5" />
-                          {label}
-                        </button>
-                      ))}
+{isMenuOpen && (
+  <div
+    className="
+      absolute
+      right-0
+      bottom-9
+      w-40
+      bg-[#1E1B4B]
+      border border-white/10
+      rounded-xl
+      shadow-2xl
+      py-1.5
+      z-[100]
+    "
+  >
+    {menuActions.map(({ icon: ActionIcon, label }) => (
+      <button
+        type="button"
+        key={label}
+        onClick={() => {
+          if (label === "Open") {
+            handleOpen(file);
+            return;
+          }
 
-                      {/* STAR */}
-                      <button
-                        type="button"
-                        onClick={() => {
-                          toggleStar(file.id);
+          if (label === "Rename") {
+            handleRename(file);
+            return;
+          }
 
-                          setOpenMenuId(null);
-                        }}
-                        className="
-                          flex
-                          items-center
-                          gap-2.5
-                          w-full
-                          px-3.5
-                          py-2
-                          text-xs
-                          text-white
-                          hover:bg-white/5
-                        "
-                      >
-                        <Star className="w-3.5 h-3.5" />
+          if (label === "Download") {
+            handleDownload(file);
+            return;
+          }
 
-                        {file.starred ? "Unstar" : "Star"}
-                      </button>
+          if (label === "Share") {
+            setOpenMenuId(null);
+            alert("Share feature coming next");
+            return;
+          }
+        }}
+        className="
+          flex
+          items-center
+          gap-2.5
+          w-full
+          px-3.5
+          py-2
+          text-xs
+          text-white
+          hover:bg-white/5
+        "
+      >
+        <ActionIcon className="w-3.5 h-3.5" />
+        {label}
+      </button>
+    ))}
 
-                      <div className="my-1 border-t border-white/10" />
+    {/* STAR */}
+    <button
+      type="button"
+      onClick={() => {
+        toggleStar(file.id);
+        setOpenMenuId(null);
+      }}
+      className="
+        flex
+        items-center
+        gap-2.5
+        w-full
+        px-3.5
+        py-2
+        text-xs
+        text-white
+        hover:bg-white/5
+      "
+    >
+      <Star className="w-3.5 h-3.5" />
 
-                      {/* DELETE */}
-                      <button
-                        type="button"
-                        onClick={() => handleDelete(file.id)}
-                        className="
-                          flex
-                          items-center
-                          gap-2.5
-                          w-full
-                          px-3.5
-                          py-2
-                          text-xs
-                          text-red-400
-                          hover:bg-white/5
-                        "
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                        Delete
-                      </button>
-                    </div>
-                  )}
+      {file.starred ? "Unstar" : "Star"}
+    </button>
+
+    <div className="my-1 border-t border-white/10" />
+
+    {/* DELETE */}
+    <button
+      type="button"
+      onClick={() => handleDelete(file)}
+      className="
+        flex
+        items-center
+        gap-2.5
+        w-full
+        px-3.5
+        py-2
+        text-xs
+        text-red-400
+        hover:bg-white/5
+      "
+    >
+      <Trash2 className="w-3.5 h-3.5" />
+
+      Delete
+    </button>
+  </div>
+)}
                 </div>
 
                 {/* FILE ICON */}
@@ -1029,19 +1602,97 @@ const handleMenuClick = (event, fileId) => {
                 </div>
 
                 {/* NAME */}
-                <h3
-                  className="
-                    text-base
-                    font-semibold
-                    text-white
-                    truncate
-                    mb-0.5
-                  "
-                  title={file.name}
-                >
-                  {file.name}
-                </h3>
+{renameFileData?.id === file.id ? (
+  <div className="flex flex-col gap-2 mb-2">
+    
+    <input
+      type="text"
+      value={renameValue}
+      onChange={(e) => setRenameValue(e.target.value)}
+      onKeyDown={(e) => {
+        if (e.key === "Enter") {
+          handleRenameSave();
+        }
 
+        if (e.key === "Escape") {
+          setRenameFileData(null);
+          setRenameValue("");
+        }
+      }}
+      autoFocus
+      className="
+        w-full
+        bg-white/5
+        border
+        border-[#8B5CF6]
+        rounded-lg
+        px-2.5
+        py-1.5
+        text-sm
+        text-white
+        outline-none
+      "
+    />
+
+    <div className="flex items-center gap-2">
+      
+      {/* SAVE */}
+      <button
+        type="button"
+        onClick={handleRenameSave}
+        disabled={renameLoading || !renameValue.trim()}
+        className="
+          px-2.5
+          py-1.5
+          rounded-lg
+          bg-[#8B5CF6]
+          text-white
+          text-xs
+          disabled:opacity-40
+        "
+      >
+        {renameLoading ? "Saving..." : "Save"}
+      </button>
+
+      {/* CANCEL */}
+      <button
+        type="button"
+        onClick={() => {
+          setRenameFileData(null);
+          setRenameValue("");
+        }}
+        disabled={renameLoading}
+        className="
+          px-2.5
+          py-1.5
+          rounded-lg
+          bg-white/10
+          hover:bg-white/15
+          text-white
+          text-xs
+          disabled:opacity-40
+        "
+      >
+        Cancel
+      </button>
+
+    </div>
+
+  </div>
+) : (
+  <h3
+    className="
+      text-base
+      font-semibold
+      text-white
+      truncate
+      mb-0.5
+    "
+    title={file.name}
+  >
+    {file.name}
+  </h3>
+)}
                 {/* TYPE + SIZE */}
                 <p className="text-sm text-[#94A3B8] mb-2">
                   {file.type} • {file.size}
@@ -1058,8 +1709,17 @@ const handleMenuClick = (event, fileId) => {
           })}
         </div>
       )}
+
       </>
       )}
     </div>
+
+    {previewFile && (
+  <FilePreview
+    file={previewFile}
+    onClose={() => setPreviewFile(null)}
+  />
+)}
+    </>
   );
 }

@@ -1,12 +1,17 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Plus, UploadCloud, FolderPlus, X, FileText } from "lucide-react";
+import CreateFileEditor from "./CreateFileEditor";
 
 export default function NewFileMenu({
   onUploadClick = () => {},
   onCreateFolderClick = () => {},
+  onCreateSuccess = () => {},
 }) {
   const [isOpen, setIsOpen] = useState(false);
   const [isCreateFileOpen, setIsCreateFileOpen] = useState(false);
+
+  const [isEditorOpen, setIsEditorOpen] = useState(false);
+const [editorFile, setEditorFile] = useState(null);
 
   const [fileName, setFileName] = useState("");
   const [fileType, setFileType] = useState("PDF");
@@ -49,17 +54,17 @@ export default function NewFileMenu({
     };
   }, []);
 
-  const handleCreateFile = () => {
-    if (!fileName.trim()) return;
+ const handleCreateFile = () => {
+  if (!fileName.trim()) return;
 
-    // Frontend-only for now
-    console.log("File:", fileName);
-    console.log("Type:", fileType);
+  setEditorFile({
+    name: fileName.trim(),
+    type: fileType,
+  });
 
-    setIsCreateFileOpen(false);
-    setFileName("");
-    setFileType("PDF");
-  };
+  setIsCreateFileOpen(false);
+  setIsEditorOpen(true);
+};
 
   const items = [
     {
@@ -170,6 +175,31 @@ export default function NewFileMenu({
         )}
       </div>
 
+      {isEditorOpen && editorFile && (
+  <CreateFileEditor
+    fileName={editorFile.name}
+    fileType={editorFile.type}
+    onCancel={() => {
+      setIsEditorOpen(false);
+      setEditorFile(null);
+    }}
+    onSave={async (fileData) => {
+  console.log("Create file:", fileData);
+
+  setIsEditorOpen(false);
+  setEditorFile(null);
+
+  setFileName("");
+  setFileType("PDF");
+
+  // Tell MyFiles that a new file was created
+  if (onCreateSuccess) {
+    onCreateSuccess(fileData);
+  }
+}}
+  />
+)}
+
       {/* Create File Modal */}
       {isCreateFileOpen && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm px-4">
@@ -277,11 +307,21 @@ export default function NewFileMenu({
                   transition-colors
                 "
               >
-                <option value="PDF">PDF</option>
-                <option value="DOCX">DOCX</option>
-                <option value="PPTX">PPTX</option>
-                <option value="XLSX">XLSX</option>
                 <option value="TXT">TXT</option>
+                <option value="MD">MD</option>
+                <option value="JSON">JSON</option>
+                <option value="CSV">CSV</option>
+                <option value="HTML">HTML</option>
+                <option value="CSS">CSS</option>
+                <option value="JS">JS</option>
+                <option value="JSX">JSX</option>
+                <option value="TS">TS</option>
+                <option value="TSX">TSX</option>
+                <option value="C">C</option>
+                <option value="CPP">CPP</option>
+                <option value="JAVA">JAVA</option>
+                <option value="PY">PY</option>
+                <option value="SQL">SQL</option>
               </select>
             </div>
 

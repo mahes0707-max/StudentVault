@@ -6,40 +6,131 @@ import {
   MapPin,
   Edit3,
 } from "lucide-react";
+
 import EditProfileModal from "./EditProfileModal";
 import ProfilePhotoUploader from "./ProfilePhotoUploader";
 
-const initialProfile = {
-  name: "Maheswaran M",
-  role: "AI & DS Engineer",
-  bio: "Passionate about learning, building real-world solutions and exploring new technologies.",
-  email: "mahes@example.com",
-  joined: "Feb 2024",
-  location: "India",
-  photo: null,
-};
+import {
+  
+  updateProfilePhoto,
+} from "../../services/userService";
 
-export default function ProfileBanner() {
-  const [profile, setProfile] = useState(initialProfile);
+export default function ProfileBanner({
+  profile,
+  onProfileUpdate,
+}) {
   const [isEditOpen, setIsEditOpen] = useState(false);
+  const [isUploading, setIsUploading] = useState(false);
 
+  // ==========================================
+  // BACKEND PROFILE DATA
+  // ==========================================
+  const currentProfile = {
+    name: profile?.name || "User",
+
+    role: profile?.role || "Student",
+
+    email: profile?.email || "",
+
+    joined: profile?.joinedAt
+      ? new Date(profile.joinedAt).toLocaleDateString(
+          "en-US",
+          {
+            month: "short",
+            year: "numeric",
+          }
+        )
+      : "",
+
+    location: "India",
+
+    photo: profile?.profileImage || null,
+  };
+
+
+  // ==========================================
+  // EDIT PROFILE
+  // ==========================================
   const handleSave = (updatedProfile) => {
-    setProfile(updatedProfile);
+
     setIsEditOpen(false);
-  };
 
-  const handlePhotoChange = (newPhoto) => {
-    setProfile((prev) => ({
+    // Update parent Profile.jsx state
+   if (onProfileUpdate) {
+  onProfileUpdate((prev) => ({
+    ...prev,
+
+    user: {
+      ...prev.user,
+      profileImage: data.user.profileImage,
+    },
+  }));
+}
+
+// Update localStorage
+const storedUser = JSON.parse(
+  localStorage.getItem("user") || "{}"
+);
+
+localStorage.setItem(
+  "user",
+  JSON.stringify({
+    ...storedUser,
+    profileImage: data.user.profileImage,
+  })
+);
+
+// Tell TopNavbar to refresh profile photo
+window.dispatchEvent(new Event("profileUpdated"));};
+
+
+  // ==========================================
+  // PROFILE PHOTO
+  // ==========================================
+ const handlePhotoChange = async (file) => {
+  if (!file) return;
+
+  try {
+    setIsUploading(true);
+
+    const formData = new FormData();
+
+    formData.append("profileImage", file);
+
+    const data = await updateProfilePhoto(formData);
+
+    console.log("Profile photo upload response:", data);
+
+    if (!data?.user?.profileImage) {
+      throw new Error("Profile image URL not received");
+    }
+
+    // Update UI immediately
+    onProfileUpdate((prev) => ({
       ...prev,
-      photo: newPhoto,
+      user: {
+        ...prev.user,
+        profileImage: data.user.profileImage,
+      },
     }));
-  };
 
- 
+  } catch (error) {
+    console.error("Profile photo upload error:", error);
+
+    alert(
+      error.response?.data?.message ||
+      error.message ||
+      "Failed to update profile photo"
+    );
+  } finally {
+    setIsUploading(false);
+  }
+};
 
   return (
     <>
       <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#6D4FD1] via-[#4C3A9E] to-[#1E1B4B] p-6 sm:p-8">
+
         {/* Decorative wave lines */}
         <svg
           aria-hidden="true"
@@ -70,53 +161,83 @@ export default function ProfileBanner() {
           />
         </svg>
 
+
         <div className="relative flex flex-col sm:flex-row sm:items-start gap-6">
-          {/* Avatar */}
+
+          {/* ======================================
+              AVATAR
+          ====================================== */}
           <div className="relative shrink-0 mx-auto sm:mx-0">
+
             <ProfilePhotoUploader
-              photo={profile.photo}
+              photo={currentProfile.photo}
               onPhotoChange={handlePhotoChange}
-              
             />
+
+            {isUploading && (
+              <div className="absolute inset-0 rounded-full bg-black/60 flex items-center justify-center">
+
+                <span className="text-xs text-white">
+                  Uploading...
+                </span>
+
+              </div>
+            )}
+
           </div>
 
-          {/* Info */}
+
+          {/* ======================================
+              PROFILE INFO
+          ====================================== */}
           <div className="flex-1 min-w-0 text-center sm:text-left">
+
             <div className="flex items-center justify-center sm:justify-start gap-2">
+
               <h2 className="text-xl sm:text-2xl font-bold text-white">
-                {profile.name}
+                {currentProfile.name}
               </h2>
 
               <BadgeCheck className="w-5 h-5 text-[#c7b3f9] fill-[#8B5CF6]" />
+
             </div>
 
+
             <p className="text-sm sm:text-base font-medium text-[#c7b3f9] mt-1">
-              {profile.role}
+              {currentProfile.role}
             </p>
 
-            <p className="text-sm text-white/70 mt-3 max-w-xl">
-              {profile.bio}
-            </p>
+
+           
+
 
             <div className="flex flex-wrap items-center justify-center sm:justify-start gap-x-6 gap-y-2 mt-4 text-sm text-white/70">
+
               <span className="inline-flex items-center gap-2">
                 <Mail className="w-4 h-4" />
-                {profile.email}
+                {currentProfile.email}
               </span>
+
 
               <span className="inline-flex items-center gap-2">
                 <Calendar className="w-4 h-4" />
-                Joined {profile.joined}
+                Joined {currentProfile.joined}
               </span>
+
 
               <span className="inline-flex items-center gap-2">
                 <MapPin className="w-4 h-4" />
-                {profile.location}
+                {currentProfile.location}
               </span>
+
             </div>
+
           </div>
 
-          {/* Edit button */}
+
+          {/* ======================================
+              EDIT BUTTON
+          ====================================== */}
           <button
             type="button"
             onClick={() => setIsEditOpen(true)}
@@ -125,17 +246,23 @@ export default function ProfileBanner() {
             <Edit3 className="w-4 h-4" />
             Edit Profile
           </button>
+
         </div>
+
       </div>
 
-      {/* Edit Profile Modal */}
+
+      {/* ==========================================
+          EDIT PROFILE MODAL
+      ========================================== */}
       {isEditOpen && (
         <EditProfileModal
-          profile={profile}
+          profile={currentProfile}
           onCancel={() => setIsEditOpen(false)}
           onSave={handleSave}
         />
       )}
+
     </>
   );
 }
