@@ -1,5 +1,13 @@
 const bcrypt = require("bcryptjs");
 const User = require("../models/User");
+const { google } = require("googleapis");
+const jwt = require("jsonwebtoken");
+
+const oauth2Client = new google.auth.OAuth2(
+    process.env.GOOGLE_CLIENT_ID,
+    process.env.GOOGLE_CLIENT_SECRET,
+    process.env.GOOGLE_CALLBACK_URL
+);
 
 const registerUser = async (req, res) => {
     try {
@@ -44,8 +52,6 @@ const registerUser = async (req, res) => {
     }
 };
 
-
-const jwt = require("jsonwebtoken");
 
 const loginUser = async (req, res) => {
     try {
@@ -93,7 +99,8 @@ const loginUser = async (req, res) => {
                 id: user._id,
                 name: user.name,
                 email: user.email,
-                profileImage: user.profileImage
+                profileImage: user.profileImage,
+                role: user.role
             }
         });
 
@@ -105,7 +112,93 @@ const loginUser = async (req, res) => {
     }
 };
 
+const googleLogin = (req, res) => {
+    const authUrl = oauth2Client.generateAuthUrl({
+        access_type: "offline",
+        scope: [
+            "https://www.googleapis.com/auth/userinfo.profile",
+            "https://www.googleapis.com/auth/userinfo.email"
+        ],
+        prompt: "select_account"
+    });
+
+    res.redirect(authUrl);
+};
+
+const googleCallback = async (req, res) => {
+    try {
+        const { code } = req.query;
+
+        if (!code) {
+            return res.status(400).send("Google authorization code missing");
+        }
+
+        const { tokens } = await oauth2Client.getToken(code);
+
+        oauth2Client.setCredentials(tokens);
+
+        const oauth2 = google.oauth2({
+            auth: oauth2Client,
+            version: "v2"
+        });
+
+        const { data } = await oauth2.userinfo.get();
+
+        const {
+            email,
+            name,
+            picture
+        } = data;
+
+        if (!email) {
+            return res.status(400).send("Google account email not available");
+        }
+
+        let user = await User.findOne({
+            email: email.toLowerCase()
+        });
+
+        if (!user) {
+            user = await User.create({
+                name: name || "Google User",
+                email: email.toLowerCase(),
+                password: await bcrypt.hash(
+                    Math.random().toString(36) + Date.now(),
+                    10
+                ),
+                profileImage: picture || ""
+            });
+        } else if (picture && !user.profileImage) {
+            user.profileImage = picture;
+            await user.save();
+        }
+
+        const token = jwt.sign(
+            {
+                userId: user._id
+            },
+            process.env.JWT_SECRET,
+            {
+                expiresIn: "7d"
+            }
+        );
+
+        res.redirect(
+            `http://localhost:5173/oauth-success?token=${token}`
+        );
+
+    } catch (error) {
+        console.error("Google OAuth error:", error);
+
+        res.status(500).send(
+            "Google authentication failed"
+        );
+    }
+};
+
 module.exports = {
     registerUser,
-    loginUser
+    loginUser,
+    googleLogin,
+    googleCallback
 };

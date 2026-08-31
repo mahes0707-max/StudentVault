@@ -49,7 +49,12 @@ const userSchema = new mongoose.Schema(
         profileImage: {
             type: String,
             default: ""
-        }
+        },
+        role: {
+            type: String,
+            default: "Student",
+            trim: true
+        },
     },
     {
         timestamps: true

@@ -8,6 +8,7 @@ const upload = require("../middleware/uploadMiddleware");
 const {
     uploadFile,
     getFiles,
+    createFile,
     getFileById,
     renameFile,
     moveFileToTrash,
@@ -16,7 +17,9 @@ const {
     getRecentFiles,
     getTrashFiles,
     restoreFile,
-    permanentlyDeleteFile
+    permanentlyDeleteFile,
+    openFile,
+    downloadFile
 } = require("../controllers/fileController");
 
 // ==========================================
@@ -37,6 +40,17 @@ router.post(
     protect,
     upload.single("file"),
     uploadFile
+);
+
+// ==========================================
+// CREATE FILE
+// POST /api/files/create
+// ==========================================
+
+router.post(
+    "/create",
+    protect,
+    createFile
 );
 
 // ==========================================
@@ -87,6 +101,22 @@ router.delete(
     permanentlyDeleteFile
 );
 
+
+router.get(
+    "/:id/open",
+    protect,
+    openFile
+);
+
+// ==========================================
+// DOWNLOAD FILE
+// ==========================================
+
+router.get(
+    "/:id/download",
+    protect,
+    downloadFile
+);
 
 // ==========================================
 // GET SINGLE FILE

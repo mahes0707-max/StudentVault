@@ -4,10 +4,17 @@ const router = express.Router();
 
 const {
     registerUser,
-    loginUser
+    loginUser,
+    googleLogin,
+    googleCallback
 } = require("../controllers/authController");
 
 router.post("/register", registerUser);
+
 router.post("/login", loginUser);
+
+router.get("/google", googleLogin);
+
+router.get("/google/callback", googleCallback);
 
 module.exports = router;

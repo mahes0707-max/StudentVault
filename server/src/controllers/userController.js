@@ -1,5 +1,5 @@
 const bcrypt = require("bcryptjs");
-
+const cloudinary = require("../config/cloudinary");
 const User = require("../models/User");
 const File = require("../models/File");
 const Folder = require("../models/Folder");
@@ -64,17 +64,20 @@ const getProfile = async (req, res) => {
             message: "Profile fetched successfully",
 
             user: {
-                id: user._id,
-                name: user.name,
-                email: user.email,
-                phone: user.phone || "",
-                department: user.department || "",
-                yearBatch: user.yearBatch || "",
-                college: user.college || "",
-                bio: user.bio || "",
-                profileImage: user.profileImage || "",
-                joinedAt: user.createdAt
-            },
+                    id: user._id,
+                    name: user.name,
+                    email: user.email,
+
+                    role: user.role || "",
+
+                    phone: user.phone || "",
+                    department: user.department || "",
+                    yearBatch: user.yearBatch || "",
+                    college: user.college || "",
+                    bio: user.bio || "",
+                    profileImage: user.profileImage || "",
+                    joinedAt: user.createdAt
+                },
 
             overview: {
                 totalFiles,
@@ -166,17 +169,20 @@ const updateProfile = async (req, res) => {
             message: "Profile updated successfully",
 
             user: {
-                id: updatedUser._id,
-                name: updatedUser.name,
-                email: updatedUser.email,
-                phone: updatedUser.phone || "",
-                department: updatedUser.department || "",
-                yearBatch: updatedUser.yearBatch || "",
-                college: updatedUser.college || "",
-                bio: updatedUser.bio || "",
-                profileImage: updatedUser.profileImage || "",
-                joinedAt: updatedUser.createdAt
-            }
+                    id: user._id,
+                    name: updatedUser.name,
+                    email: updatedUser.email,
+
+                    role: updatedUser.role || "",
+
+                    phone: updatedUser.phone || "",
+                    department: updatedUser.department || "",
+                    yearBatch: updatedUser.yearBatch || "",
+                    college: updatedUser.college || "",
+                    bio: updatedUser.bio || "",
+                    profileImage: updatedUser.profileImage || "",
+                    joinedAt: updatedUser.createdAt
+                }
         });
 
     } catch (error) {
@@ -281,9 +287,84 @@ const changePassword = async (req, res) => {
     }
 };
 
+// =====================================================
+// UPDATE PROFILE PHOTO
+// PUT /api/users/profile/photo
+// =====================================================
+const updateProfilePhoto = async (req, res) => {
+    try {
+
+        if (!req.file) {
+            return res.status(400).json({
+                message: "Please select a profile image"
+            });
+        }
+
+        const user = await User.findById(req.user.userId);
+
+        if (!user) {
+            return res.status(404).json({
+                message: "User not found"
+            });
+        }
+
+        const uploadResult = await new Promise((resolve, reject) => {
+
+            const uploadStream = cloudinary.uploader.upload_stream(
+                {
+                    folder: "studentvault/profile-images",
+                    resource_type: "image"
+                },
+
+                (error, result) => {
+                    if (error) {
+                        reject(error);
+                    } else {
+                        resolve(result);
+                    }
+                }
+            );
+
+            uploadStream.end(req.file.buffer);
+        });
+
+        user.profileImage = uploadResult.secure_url;
+
+        await user.save();
+
+        res.status(200).json({
+            message: "Profile photo updated successfully",
+
+            user: {
+                id: user._id,
+                name: user.name,
+                email: user.email,
+                role: user.role || "",
+                phone: user.phone || "",
+                department: user.department || "",
+                yearBatch: user.yearBatch || "",
+                college: user.college || "",
+                bio: user.bio || "",
+                profileImage: user.profileImage || "",
+                joinedAt: user.createdAt
+            }
+        });
+
+    } catch (error) {
+
+        console.error("Profile photo upload error:", error);
+
+        res.status(500).json({
+            message: "Failed to update profile photo",
+            error: error.message
+        });
+    }
+};
+
 
 module.exports = {
     getProfile,
     updateProfile,
+    updateProfilePhoto,
     changePassword
 };

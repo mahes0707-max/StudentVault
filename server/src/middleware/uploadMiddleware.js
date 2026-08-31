@@ -6,28 +6,47 @@ const upload = multer({
     storage,
 
     limits: {
-        fileSize: 10 * 1024 * 1024
+        fileSize: 10 * 1024 * 1024 // 10 MB
     },
 
     fileFilter: (req, file, cb) => {
+
         const allowedTypes = [
-            "application/pdf",
 
-            "image/jpeg",
-            "image/png",
-            "image/webp",
+    // ==============================
+    // Documents
+    // ==============================
+    "application/pdf",
 
-            "text/plain",
+    "text/plain",
+    "text/csv",
 
-            "application/msword",
-            "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    // ==============================
+    // Images
+    // ==============================
+    "image/jpeg",
+    "image/png",
+    "image/webp",
+    "image/gif",
 
-            "application/vnd.ms-excel",
-            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    // ==============================
+    // Code files
+    // ==============================
+    "text/html",
+    "text/css",
+    "text/javascript",
+    "application/javascript",
+    "application/json",
 
-            "application/zip",
-            "application/x-rar-compressed"
-        ];
+    "text/x-c",
+    "text/x-c++",
+    "text/x-java-source",
+    "text/x-python",
+
+    // Some browsers send code files
+    // as plain text or octet-stream
+    "application/octet-stream"
+];
 
         if (allowedTypes.includes(file.mimetype)) {
             cb(null, true);

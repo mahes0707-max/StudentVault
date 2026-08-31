@@ -20,9 +20,11 @@ const fileSchema = new mongoose.Schema(
             default: null
         },
 
+        // Uploaded files -> Cloudinary URL
+        // Created files -> empty
         fileUrl: {
             type: String,
-            required: true
+            default: ""
         },
 
         publicId: {
@@ -33,6 +35,18 @@ const fileSchema = new mongoose.Schema(
         fileType: {
             type: String,
             required: true
+        },
+
+        // ⭐ Created file content
+        content: {
+            type: String,
+            default: ""
+        },
+
+        // ⭐ Identify whether this was created inside StudentVault
+        isCreated: {
+            type: Boolean,
+            default: false
         },
 
         fileSize: {

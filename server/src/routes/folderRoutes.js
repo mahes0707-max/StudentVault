@@ -4,28 +4,73 @@ const router = express.Router();
 
 const protect = require("../middleware/authMiddleware");
 
+const multer = require("multer");
+
 const {
+
     createFolder,
+
     getFolders,
+
     getFolder,
+
     updateFolder,
-    deleteFolder
+
+    deleteFolder,
+
+    uploadFolder,
+
+    getFolderFiles,
+
+    toggleStarFolder,
+
+    getStarredFolders
+
 } = require("../controllers/folderController");
 
+const upload = multer({
+  storage: multer.memoryStorage(),
+});
 
-// Create folder
+
 router.post("/", protect, createFolder);
 
-// Get all folders
+router.post(
+    "/upload",
+    protect,
+    upload.array("files"),
+    uploadFolder
+);
+
 router.get("/", protect, getFolders);
 
-// Get single folder
+
+// STARRED FOLDERS
+router.get(
+    "/starred",
+    protect,
+    getStarredFolders
+);
+
+
+// TOGGLE FOLDER STAR
+router.patch(
+    "/:id/star",
+    protect,
+    toggleStarFolder
+);
+
+
+router.get(
+    "/:id/files",
+    protect,
+    getFolderFiles
+);
+
 router.get("/:id", protect, getFolder);
 
-// Rename folder
 router.put("/:id", protect, updateFolder);
 
-// Delete folder
 router.delete("/:id", protect, deleteFolder);
 
 
